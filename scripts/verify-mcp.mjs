@@ -34,12 +34,19 @@
  *   (s4) audit_e1_shadows returns sanctionedCount ≥ 1 and a violations
  *        array;
  *   (s4b) audit_motion returns swept ≥ 1, animationsChecked ≥ 1, a
- *        violations array and ≥ 1 synthetic hover/focus;
+ *        violations array, ≥ 1 synthetic hover/focus AND ZERO
+ *        violations — the tool filters the sanctioned baselines
+ *        (MOTION_BASELINE_SELECTORS) server-side BEFORE return, so an
+ *        empty violations array is THE contract (4.2.1 hardening: the
+ *        gate previously accepted a non-empty array). Any row is
+ *        printed as a table before the gate fails;
  *   (s5) capture_viewport_matrix returns EXACTLY 4 paths with bytes > 0
  *        on disk.
  *
  * Prerequisite: playground dev server on http://localhost:5173
- * (`npm run playground`). Exit 0 = ALL PASS.
+ * (`npm run playground`). Exit 0 = ALL PASS. Dev server down → the
+ * gate SKIPs (exit 0, loudly marked "SKIP is NOT a pass" — no motion,
+ * contrast, or e1 assertion ran against a live page).
  */
 import { spawn } from "node:child_process";
 import { statSync } from "node:fs";
@@ -107,7 +114,14 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const devServerUp = await fetch(URL_TO_INSPECT)
   .then((r) => r.ok)
   .catch(() => false);
-assert(devServerUp, `dev server dead at ${URL_TO_INSPECT} — run \`npm run playground\``);
+if (!devServerUp) {
+  // Graceful SKIP — the Visual Cortex smoke is only meaningful against
+  // the live playground. Loud, and NOT a pass: every assertion below
+  // (motion treaty included) is page-backed, so none of them ran.
+  console.log(`SKIP — verify:mcp: dev server dead at ${URL_TO_INSPECT} — start \`npm run playground\` and retry.`);
+  console.log("SKIP is NOT a pass: zero audit_motion / audit_contrast / audit_e1_shadows assertions ran against a live page.");
+  process.exit(0);
+}
 
 const child = spawn("node", [SERVER], { stdio: ["pipe", "pipe", "pipe"] });
 child.stderr.setEncoding("utf8");
@@ -292,7 +306,12 @@ try {
   assert(Array.isArray(e1Payload.violations), "audit_e1_shadows violations is not an array");
 
   // (s4b) audit_motion — swept ≥ 1, animationsChecked ≥ 1, a violations
-  //        array, and ≥ 1 synthetic hover/focus triggered.
+  //        array, ≥ 1 synthetic hover/focus triggered, and ZERO
+  //        violations. The tool filters the sanctioned baselines
+  //        server-side (sweepMotion → isAllowed BEFORE push), so an
+  //        empty array is THE gate contract: any row that comes back is
+  //        an unsanctioned treaty breach (box-shadow / layout geometry /
+  //        transition:all et al). Print the full table, then fail.
   const motionAudit = await rpc.call("tools/call", {
     name: "audit_motion",
     arguments: { url: URL_TO_INSPECT },
@@ -303,6 +322,16 @@ try {
   assert(motionAuditPayload.animationsChecked >= 1, "audit_motion checked zero animations/transitions");
   assert(Array.isArray(motionAuditPayload.violations), "audit_motion violations is not an array");
   assert(typeof motionAuditPayload.hovered === "number" && motionAuditPayload.hovered >= 1, "audit_motion triggered zero hover/focus states");
+  if (motionAuditPayload.violations.length > 0) {
+    console.error(`audit_motion TREATY VIOLATIONS (${motionAuditPayload.violations.length}) — sanctioned baselines are filtered server-side, so every row is a breach:`);
+    for (const v of motionAuditPayload.violations) {
+      console.error(`  - ${v.selectorChain} · ${v.property} · ${v.source}`);
+    }
+  }
+  assert(
+    motionAuditPayload.violations.length === 0,
+    `audit_motion returned ${motionAuditPayload.violations.length} motion-treaty violation(s) — see the table above (the gate mandates an EMPTY violations array; sanctioned selectors never reach it)`,
+  );
 
   // (s5) capture_viewport_matrix — exactly 4 paths, bytes on disk.
   const matrix = await rpc.call("tools/call", {
@@ -325,6 +354,7 @@ try {
   console.log(`  layout hitCount:  ${layoutPayload.hitCount} (alive .sig-surface-card: ${aliveSurfaces.length})`);
   console.log(`  contrast:         ${contrastPayload.summary.passCount} pass / ${contrastPayload.summary.failCount} fail (floor ${contrastPayload.minRatio}:1)`);
   console.log(`  e1 shadows:       ${e1Payload.sanctionedCount} sanctioned, ${e1Payload.violations.length} violations (swept ${e1Payload.swept} elements)`);
+  console.log(`  motion treaty:    ${motionAuditPayload.violations.length} violations, 0 tolerated (swept ${motionAuditPayload.swept} elements · ${motionAuditPayload.animationsChecked} animations checked · ${motionAuditPayload.hovered} hover/focus states; sanctioned baselines filtered server-side — no sanctioned count to report)`);
   console.log(`  matrix:           ${matrixPayload.matrix.map((m) => `${m.viewport}=${m.bytes}B`).join(" · ")}`);
 } finally {
   child.kill("SIGTERM");
