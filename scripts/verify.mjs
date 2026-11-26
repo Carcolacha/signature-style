@@ -147,12 +147,13 @@
  * otherwise.
  */
 
-import { readFileSync, readdirSync, existsSync } from "node:fs";
+import { readFileSync, readdirSync, existsSync, statSync } from "node:fs";
 import { resolve, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { execFileSync, spawnSync } from "node:child_process";
 import { runV390Gates } from "./gates-v390.mjs";
 import { runV400Gates } from "./gates-v400.mjs";
+import { runStyleGuard } from "./verify-style-guard.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const failures = [];
@@ -1629,6 +1630,99 @@ try {
   }
 } catch (error) {
   failures.push(`(pure) could not run verify:standalone — ${(error instanceof Error ? error.message : String(error)).split("\n")[0]}`);
+}
+
+// ---- (sg) THE ANTI-SLOP + MOTION-TREATY GUARD (4.2.0) -----------------------
+// verify-style-guard.mjs owns the scan: 19 anti-slop rules (sg-slop-01..19)
+// + the motion-treaty checks (sg-motion-all/props/mercy) over the fixed
+// file manifest. Its BASELINE_SANCTIONS ledger carries the dated debt with
+// the chunk that sweeps it, so sanctioned sites report as INFO and only
+// UNSANCTIONED violations fail. Standalone: `npm run verify:style`.
+try {
+  const report = runStyleGuard(root);
+  for (const info of report.infos) console.log(`(sg) ${info}`);
+  for (const stale of report.staleSanctions) console.log(`(sg) ${stale}`);
+  if (report.violations.length > 0) {
+    for (const v of report.violations) {
+      console.error(`(sg) ${v.rule} ${v.file}:${v.line} ${v.snippet}`);
+    }
+    failures.push(`(sg) style guard: ${report.violations.length} unsanctioned violation(s) — run \`node scripts/verify-style-guard.mjs\` for the grouped report`);
+  }
+} catch (error) {
+  failures.push(`(sg) could not run the style guard — ${(error instanceof Error ? error.message : String(error)).split("\n")[0]}`);
+}
+
+// ---- (pb1) PACKAGE-BOUNDARY PARITY (4.2.0) ----------------------------------
+// Extends the (e2) DISTRIBUTION CONTRACT: the exports map is not only the
+// authorized 4-path surface — every target it names must RESOLVE to an
+// existing, well-formed file. Plus: tokens.json parses as JSON, the react
+// umbrella ships types + value, the wc bundle ships types + value, and
+// every non-negated `files` entry exists on disk (the npm pack truth).
+try {
+  const pkg = JSON.parse(readFileSync(resolve(root, "package.json"), "utf8"));
+  const exportTargets = [];
+  for (const [entry, target] of Object.entries(pkg.exports ?? {})) {
+    if (typeof target === "string") {
+      exportTargets.push([entry, "default", target]);
+    } else {
+      for (const [cond, rel] of Object.entries(target)) exportTargets.push([entry, cond, rel]);
+    }
+  }
+  for (const [entry, cond, rel] of exportTargets) {
+    const p = resolve(root, rel);
+    if (!existsSync(p) || !statSync(p).isFile()) {
+      failures.push(`(pb1) exports["${entry}"] ${cond} -> ${rel} does not resolve to a file on disk`);
+    }
+  }
+  const PB1_SENTINELS = [
+    "react/index.js",
+    "react/index.d.ts",
+    "dist/wc/signature-wc.es.js",
+    "dist/wc/index.d.ts",
+    "tokens.json",
+    "css/signature-style.css",
+  ];
+  for (const rel of PB1_SENTINELS) {
+    if (!existsSync(resolve(root, rel))) failures.push(`(pb1) public surface missing: ${rel}`);
+  }
+  try {
+    JSON.parse(readFileSync(resolve(root, "tokens.json"), "utf8"));
+  } catch {
+    failures.push("(pb1) tokens.json does not parse as JSON");
+  }
+  for (const entry of pkg.files ?? []) {
+    if (entry.startsWith("!")) continue;
+    const p = resolve(root, entry);
+    if (!existsSync(p)) {
+      failures.push(`(pb1) files entry missing from disk: ${entry}`);
+    } else if (entry.endsWith("/") && !statSync(p).isDirectory()) {
+      failures.push(`(pb1) files entry ${entry} is not a directory`);
+    }
+  }
+} catch (error) {
+  failures.push(`(pb1) could not audit the package boundary — ${(error instanceof Error ? error.message : String(error)).split("\n")[0]}`);
+}
+
+// ---- (di1) DIST FRESHNESS SENTINEL (4.2.0, warn-level) ----------------------
+// The wc bundle vs its sources: if wc/src is newer than dist/wc, say so —
+// INFO only, never a hard fail (the rebuild is Chunk 6's scheduled job).
+{
+  const bundle = resolve(root, "dist", "wc", "signature-wc.es.js");
+  if (!existsSync(bundle)) {
+    console.log("(di1) INFO dist/wc/signature-wc.es.js absent — `npm run build:wc` (the rebuild lands in Chunk 6)");
+  } else {
+    const bundleMtime = statSync(bundle).mtimeMs;
+    const di1Sources = ["wc/src/index.ts", "wc/src/elements.ts", "wc/src/base.ts"];
+    const staleSrc = di1Sources.filter((rel) => {
+      const p = resolve(root, rel);
+      return existsSync(p) && statSync(p).mtimeMs > bundleMtime;
+    });
+    if (staleSrc.length > 0) {
+      console.log(`(di1) INFO dist/wc bundle is STALE vs ${staleSrc.join(", ")} — \`npm run build:wc\` (scheduled for Chunk 6)`);
+    } else {
+      console.log("(di1) INFO dist/wc bundle is fresh vs wc/src sources");
+    }
+  }
 }
 
 // ---- verdict ------------------------------------------------------------------

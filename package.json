@@ -71,6 +71,7 @@
     "verify:wc": "node scripts/verify-wc.mjs",
     "verify:cli": "node scripts/verify-cli.mjs",
     "verify:standalone": "node scripts/verify-standalone.mjs",
+    "verify:style": "node scripts/verify-style-guard.mjs",
     "verify:playground": "node playground/verify-playground.mjs",
     "verify:contrast": "node playground/verify-contrast.mjs",
     "verify:mcp": "npm --prefix packages/signature-mcp run build && node scripts/verify-mcp.mjs",
