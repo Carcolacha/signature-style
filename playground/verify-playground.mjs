@@ -811,6 +811,20 @@ import { resolve, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+/**
+ * Every .css file under `relDir` (recursive — the 4.2.0 Chunk-2
+ * css/layers/ files are doctrine surface, not an audit blind spot).
+ * @param {string} relDir repo-relative directory
+ * @returns {string[]} repo-relative .css paths
+ */
+function cssFilesFor(relDir) {
+  const out = [];
+  for (const entry of readdirSync(resolve(root, relDir), { withFileTypes: true })) {
+    if (entry.isFile() && entry.name.endsWith(".css")) out.push(join(relDir, entry.name));
+    if (entry.isDirectory()) out.push(...cssFilesFor(join(relDir, entry.name)));
+  }
+  return out;
+}
 const playground = resolve(root, "playground");
 const failures = [];
 
@@ -881,6 +895,11 @@ const WC_EXPORT = {
   default: "./dist/wc/signature-wc.es.js",
 };
 const FILES_NEGATIONS = ["!react/surface.tsx", "!react/data.tsx", "!react/editorial.tsx", "!react/cards.tsx", "!react/graph.tsx", "!react/timeline-manager.tsx", "!react/command.tsx", "!react/skeleton.tsx", "!react/motion.tsx", "!react/overlays.tsx"];
+// 4.2.0 Chunk-2 AMENDMENT: "src/motion" joins the array — the gpuMotion
+// escape hatch ships (src/motion/gpuMotion.js + .d.ts; react/motion.js
+// re-exports from ../src/motion/gpuMotion.js, so the relative import
+// must resolve in the shipped output — that is WHY the directory ships).
+const FILES_EXTRA_420 = ["src/motion", "!src/motion/gpuMotion.ts"];
 let v140pkg = null;
 try {
   v140pkg = JSON.parse(execFileSync("git", ["show", "v1.4.0:package.json"], { cwd: root, encoding: "utf8" }));
@@ -911,8 +930,8 @@ if (v140pkg !== null) {
       '(b2) package.json exports["./wc"] must be EXACTLY { types: "./dist/wc/index.d.ts", import: "./dist/wc/signature-wc.es.js", default: "./dist/wc/signature-wc.es.js" } — the react umbrella shape, mirrored',
     );
   }
-  // files = "bin" (3.3.0) + v1.4.0's array + "dist/wc" (3.4.0) + the negations, exactly, in order.
-  const expectedFiles = ["bin", ...(v140pkg.files ?? []), "dist/wc", ...FILES_NEGATIONS];
+  // files = "bin" (3.3.0) + v1.4.0's array + "dist/wc" (3.4.0) + "src/motion" (4.2.0 Chunk 2) + the negations, exactly, in order.
+  const expectedFiles = ["bin", ...(v140pkg.files ?? []), "dist/wc", ...FILES_EXTRA_420, ...FILES_NEGATIONS];
   if (stableJson(pkg.files) !== stableJson(expectedFiles)) {
     failures.push(
       "(b2) package.json files must be \"bin\" (3.3.0) + the v1.4.0 array + \"dist/wc\" (the 3.4.0 WC amendment) EXACTLY plus the negations !react/surface.tsx + !react/data.tsx + !react/editorial.tsx + !react/cards.tsx + !react/graph.tsx + !react/timeline-manager.tsx + !react/command.tsx + !react/skeleton.tsx + !react/motion.tsx (3.7.0) + !react/overlays.tsx (4.0.0) — the packing contract evolves documented steps",
@@ -947,9 +966,9 @@ try {
 const totalFiles = packOutput.match(/total files:\s*(\d+)/);
 if (totalFiles === null) {
   if (packOutput !== "") failures.push("(b3) could not parse npm pack total files output");
-} else if (totalFiles[1] !== "71") {
+} else if (totalFiles[1] !== "75") {
   failures.push(
-    `(b3) npm pack must pack EXACTLY 71 files (4.0.0: 68 + css/overlays.css + react/overlays.js + react/overlays.d.ts — the ConfirmDialog norm ships), found ${totalFiles[1]}`,
+    `(b3) npm pack must pack EXACTLY 75 files (71 + css/layers/motion-tokens.css + css/layers/motion-primitives.css + src/motion/gpuMotion.js + src/motion/gpuMotion.d.ts — the 4.2.0 Chunk-2 motion layer + escape hatch ship), found ${totalFiles[1]}`,
   );
 }
 
@@ -1192,7 +1211,15 @@ const ELEVATION_TIER_SELECTORS = [
   '[data-elevation="raised"]',
   '[data-elevation="floating"]',
 ];
-for (const rel of readdirSync(resolve(root, "css")).map((f) => join("css", f))) {
+// 4.2.0 Chunk-2 AMENDMENT: css/layers/ joins the scan. The one new
+// shadow home: css/layers/motion-primitives.css may declare box-shadow
+// ONLY inside the .sig-elevate / .sig-elevated ::after illusion blocks
+// (a STATIC shadow revealed by opacity + scale — the shadow itself is
+// never a transition target). Same per-block discipline as surface.css.
+const LAYERS_SHADOW_SANCTIONED = ["sig-elevate", "sig-elevated"];
+for (const entry of readdirSync(resolve(root, "css"), { withFileTypes: true })) {
+  if (!(entry.isFile() && entry.name.endsWith(".css"))) continue;
+  const rel = join("css", entry.name);
   const text = readFileSync(resolve(root, rel), "utf8");
   const isSurface = rel === join("css", "surface.css");
   const shadowDecls = text.match(/box-shadow\s*:\s*[^;]+;/g);
@@ -1228,6 +1255,43 @@ for (const rel of readdirSync(resolve(root, "css")).map((f) => join("css", f))) 
       );
     }
   } else if (nonNoneShadows.length > 0) {
+    failures.push(
+      `(e1) ${rel} declares a box-shadow (${nonNoneShadows.join(" ")}) — ambient elevation is composition-layer/surface.css ONLY; this file stays flat`,
+    );
+  }
+}
+// -- the css/layers/ sweep (4.2.0 Chunk 2): same law, the one illusion
+//    sanction. Layers files are shadow-scoped via the block audit; any
+//    OTHER layers file stays absolute zero.
+for (const entry of readdirSync(resolve(root, "css", "layers"), { withFileTypes: true })) {
+  if (!(entry.isFile() && entry.name.endsWith(".css"))) continue;
+  const rel = join("css", "layers", entry.name);
+  const text = readFileSync(resolve(root, rel), "utf8");
+  const shadowDecls = text.match(/box-shadow\s*:\s*[^;]+;/g);
+  const nonNoneShadows = (shadowDecls ?? []).filter((d) => !/^box-shadow\s*:\s*none\s*;$/i.test(d));
+  if (nonNoneShadows.length === 0) continue;
+  if (rel === join("css", "layers", "motion-primitives.css")) {
+    const noComments = text.replace(/\/\*[\s\S]*?\*\//g, "");
+    for (const block of noComments.split("}")) {
+      if (!/box-shadow\s*:\s*[^;]+;/.test(block)) continue;
+      const braceIdx = block.indexOf("{");
+      const selector = braceIdx === -1 ? "" : block.slice(0, braceIdx).trim();
+      const sanctioned =
+        selector.includes("::after") &&
+        LAYERS_SHADOW_SANCTIONED.some((hook) => selector.includes(`.${hook}`));
+      if (!sanctioned) {
+        failures.push(
+          `(e1) css/layers/motion-primitives.css declares a box-shadow OUTSIDE the illusion sanction (selector: ${selector || "?"}) — the Chunk-2 amendment covers .sig-elevate/.sig-elevated ::after blocks ONLY (static shadow, opacity/scale motion)`,
+        );
+      }
+    }
+    const layerHexes = text.match(/#[0-9a-f]{3,8}\b/gi);
+    if (layerHexes !== null) {
+      failures.push(
+        `(e1) css/layers/motion-primitives.css contains hex literal(s) ${[...new Set(layerHexes)].join(", ")} — the illusion sanction covers the rgba ambient ONLY, hex stays banned`,
+      );
+    }
+  } else {
     failures.push(
       `(e1) ${rel} declares a box-shadow (${nonNoneShadows.join(" ")}) — ambient elevation is composition-layer/surface.css ONLY; this file stays flat`,
     );
@@ -1361,12 +1425,47 @@ if (oldTimeline !== null) {
   failures.push("(e2) cannot run the code-deletion check — v1.8.0:css/timeline.css unavailable");
 }
 
-// ---- (b7) SAFETY PROOF: core deltas vs v4.1.0 are owner-authorized ----------
-// 4.2.0 REBASE (the floor moves v4.0.1 → v4.1.0): SCOPE MIGRATION — the
-// package identity rides the real npm account (the retired scope → @carcolacha,
-// E404 "Scope not found" fix). A pure rename: zero token, geometry,
-// class-name, or visual deltas. The owner-authorized 4.2.0 deltas, and
-// NOTHING else:
+// ---- (b7) SAFETY PROOF: core deltas vs v4.2.0 are owner-authorized ----------
+// 4.2.0 Chunk-2 REBASE (the floor moves v4.1.0 → v4.2.0): THE MOTION
+// TREATY SWEEP. The owner-authorized Chunk-2 deltas, and NOTHING else —
+//   css/tokens.css            — --transition-standard redefined as the
+//                               enumerated ink contract (the one-move
+//                               56-site retarget)
+//   css/signature-style.css   — the two motion-layer imports + the
+//                               border/motion doctrine narration
+//   css/surface.css           — the interactive hover retarget
+//                               (transform-only; the shadow swap is an
+//                               instant paint change) + doctrine header
+//   css/viz.css               — the progress fill clip-path retarget +
+//                               the ring-detail dead composite restored
+//   css/layers/               — NEW: motion-tokens.css (the dial) +
+//                               motion-primitives.css (enter/exit,
+//                               elevation illusion, stagger)
+//   react/viz.tsx/.js/.d.ts   — the ProgressBar inline clip-path + docs
+//   react/motion.tsx/.js/.d.ts — the gpuMotion re-export block
+//   react/index.ts/.js/.d.ts  — the umbrella re-exports of the hatch
+//   src/motion/gpuMotion.ts   — NEW: the escape hatch (also .js/.d.ts)
+//   scripts/verify.mjs        — the (v1) physics needle pair + the css/
+//                               recursive retired-hex walk
+//   scripts/verify-style-guard.mjs — the ledger prune (56 → 0 motion-all
+//                               sanctions), the ink/allow-discrete
+//                               semantics, sg-motion-tokenparity, the
+//                               css/layers manifest walk
+//   scripts/verify-cli.mjs    — the (b3) pack expectation 71 → 73
+//   bin/themes.mjs            — the mocha mirror of the ink contract
+//                               (gate cli2 parity)
+//   SYSTEM_PROMPT.md          — the token + motion-doctrine lines
+//   tokens.json               — shared.tokens["--transition-standard"]
+//                               (guarded below with its own exception;
+//                               meta.version stays 4.2.0)
+// STORYBOOK.md, demo/, tools/, playground/, wc/, dist/wc, packages/,
+// src/ (outside the locked prefixes), package.json/lock are outside the
+// freeze (or release plumbing).
+// 4.2.0 BASELINE (the previous floor v4.1.0): SCOPE MIGRATION — the
+// package identity rides the real npm account (the retired scope →
+// @carcolacha, E404 "Scope not found" fix). A pure rename: zero token,
+// geometry, class-name, or visual deltas. The owner-authorized 4.2.0
+// deltas, and NOTHING else:
 //   css/signature-style.css   — the header usage comment only
 //   react/index.ts/.js/.d.ts  — the umbrella header comment (+ tsc emit)
 //   SYSTEM_PROMPT.md          — the codex recipes teach the REAL install
@@ -1495,38 +1594,56 @@ if (oldTimeline !== null) {
 // composition layer); README/package.json/lock are release plumbing.
 const B7_LOCKED_330 = ["css/", "react/", "SYSTEM_PROMPT.md", "demo/", "scripts/", "tools/", "bin/"];
 const AUTHORIZED_330 = new Set([
-  // 4.2.0 — SCOPE MIGRATION (the identity rename; everything else is now
-  // baseline at the v4.1.0 tag, see the header):
-  "SYSTEM_PROMPT.md", // the codex recipes teach the real install command
-  "tokens.json", // meta.version → 4.2.0 ONLY (guarded below)
-  "css/signature-style.css", // the header usage comment only
-  "react/index.ts", // the umbrella header comment
-  "react/index.js", // tsc emit of the same comment
-  "react/index.d.ts", // tsc emit of the same comment
+  // 4.2.0 — CHUNK 2: THE MOTION TREATY SWEEP (the ink retarget + the
+  // motion layer + the hatch; everything else is baseline at the v4.2.0
+  // tag, see the header):
+  "css/tokens.css", // the enumerated ink contract (--transition-standard)
+  "css/signature-style.css", // the motion-layer imports + doctrine narration
+  "css/surface.css", // the interactive hover retarget + doctrine header
+  "css/viz.css", // the progress clip-path retarget + the detail strip fix
+  "css/forms.css", // the three dead composites retired (knob / check / meter)
+  "css/layers/motion-tokens.css", // NEW — the motion dial
+  "css/layers/motion-primitives.css", // NEW — enter/exit · elevation · stagger
+  "react/viz.tsx", // the ProgressBar inline clip-path + docs
+  "react/viz.js", // tsc emit
+  "react/viz.d.ts", // tsc emit
+  "react/motion.tsx", // the gpuMotion re-export block
+  "react/motion.js", // tsc emit
+  "react/motion.d.ts", // tsc emit
+  "react/index.ts", // the umbrella re-exports of the hatch
+  "react/index.js", // tsc emit
+  "react/index.d.ts", // tsc emit
+  "scripts/verify.mjs", // the (v1) physics needle pair + the recursive hex walk
+  "scripts/verify-style-guard.mjs", // the ledger prune + the ink semantics + tokenparity
+  "scripts/verify-cli.mjs", // the (b3) pack expectation 71 → 73
+  "scripts/verify-mcp.mjs", // the audit_motion allowlist narrowing (ink contract)
+  "scripts/verify-wc.mjs", // the progress proof reads the inline clip-path
+  "bin/themes.mjs", // the mocha mirror of the ink contract (gate cli2 parity)
+  "SYSTEM_PROMPT.md", // the token + motion-doctrine lines
+  "tokens.json", // shared.tokens["--transition-standard"] (guarded below)
+  // 4.2.0 — SCOPE MIGRATION (the identity rename; baseline at v4.2.0):
   "bin/cli.mjs", // help text + summary strings teach @carcolacha
   "bin/templates.mjs", // the generated-file headers teach @carcolacha
-  "scripts/verify.mjs", // the header comment
-  "scripts/verify-cli.mjs", // the scenario needles assert @carcolacha
   "scripts/regen-cli-templates.mjs", // the generator's CLI header half
 ]);
 let b7Changed = [];
 try {
   b7Changed = execFileSync(
     "git",
-    ["diff", "v4.1.0", "--name-only", "--", ...B7_LOCKED_330],
+    ["diff", "v4.2.0", "--name-only", "--", ...B7_LOCKED_330],
     { cwd: root, encoding: "utf8" },
   )
     .split("\n")
     .map((line) => line.trim())
     .filter((line) => line !== "");
 } catch (error) {
-  failures.push(`(b7) could not diff against v4.1.0 — ${(error instanceof Error ? error.message : String(error)).split("\n")[0]}`);
+  failures.push(`(b7) could not diff against v4.2.0 — ${(error instanceof Error ? error.message : String(error)).split("\n")[0]}`);
 }
 for (const file of b7Changed) {
   // scripts/goldens/ is the golden-master base (prefix exemption).
   if (!AUTHORIZED_330.has(file) && !file.startsWith("scripts/goldens/")) {
     failures.push(
-      `(b7) SAFETY: ${file} changed since v4.1.0 — outside the owner-authorized 4.2.0 set (the scope migration release: the retired scope → @carcolacha, zero value/visual deltas)`,
+      `(b7) SAFETY: ${file} changed since v4.2.0 — outside the owner-authorized Chunk-2 set (the motion-treaty sweep: the enumerated ink retarget, the motion layer, the gpuMotion hatch)`,
     );
   }
 }
@@ -1548,9 +1665,10 @@ const SCRIPTS_330_ALLOWED = new Set([
   "scripts/regen-template-sources.mjs",
   "scripts/regen-cli-templates.mjs",
   "scripts/verify-standalone.mjs", // 4.0.1: the purity retarget (README zero-allowlist, docs/MIGRATION.md sanctioned)
+  "scripts/verify-style-guard.mjs", // 4.2.0: the anti-slop + motion-treaty guard (Chunk 2 prunes the ledger + evolves the ink semantics)
 ]);
 if (b7Changed.some((f) => f.startsWith("scripts/") && !SCRIPTS_330_ALLOWED.has(f) && !f.startsWith("scripts/goldens/"))) {
-  failures.push("(b7) SAFETY: scripts/ beyond the authorized gates + the certification scripts is LOCKED (verify.mjs stays BYTE-FROZEN)");
+  failures.push("(b7) SAFETY: scripts/ beyond the authorized gates + the certification scripts is LOCKED (this chunk grows only the enumerated gates)");
 }
 if (b7Changed.some((f) => f.startsWith("tools/mcp-viz/node_modules/"))) {
   failures.push("(b7) SAFETY: tools/mcp-viz node_modules is LOCKED in 3.4.0");
@@ -1649,8 +1767,25 @@ try {
       failures.push("(b7) SAFETY: doctrine.grid_8px must be the exact 3.2.0 string (the radius presets documented)");
     }
   }
-  if (JSON.stringify(v310tokens.shared) !== JSON.stringify(currentTokens.shared)) {
-    failures.push("(b7) SAFETY: tokens.json shared changed — LOCKED in 3.2.0");
+  // 4.2.0 Chunk-2 AUTHORIZATION: shared.tokens["--transition-standard"]
+  // carries the ENUMERATED INK CONTRACT (the `all 0.15s ease-out` era is
+  // retired with the 56-site sweep) — value + description updated,
+  // every other shared entry byte-equal.
+  {
+    const v310Shared = v310tokens.shared?.tokens ?? {};
+    const curShared = currentTokens.shared?.tokens ?? {};
+    const driftedException = "--transition-standard";
+    const sharedDrift = Object.keys({ ...v310Shared, ...curShared }).filter((name) => {
+      if (name === driftedException) return false;
+      return JSON.stringify(v310Shared[name]) !== JSON.stringify(curShared[name]);
+    });
+    const inkToken = curShared[driftedException];
+    if (sharedDrift.length > 0) {
+      failures.push(`(b7) SAFETY: tokens.json shared changed beyond the Chunk-2 --transition-standard authorization — ${sharedDrift.join(", ")} — LOCKED`);
+    }
+    if (typeof inkToken?.value !== "string" || !inkToken.value.startsWith("color 0.15s ease-out")) {
+      failures.push('(b7) SAFETY: tokens.json shared["--transition-standard"] must carry the enumerated ink contract (color/border-color/background-color/outline-color 0.15s ease-out)');
+    }
   }
   // 3.6.0 AUTHORIZATION: sigPalette entries gain ONLY the contrastTier
   // key (the two-tier policy — "ink" | "display" on the 11 ink-family
@@ -1743,15 +1878,15 @@ try {
   failures.push(`(b7) could not verify the tokens.json 3.2.0 delta — ${(error instanceof Error ? error.message : String(error)).split("\n")[0]}`);
 }
 
-// ---- (n-hub4) THE 4.2.0 FROZEN PROOF — v4.1.0 baseline ----
-// Rebased 4.2.0 (the floor moves v4.0.1 → v4.1.0 with the b7 rebase):
-// the watched surface is unchanged; the authorized set is the 4.2.0
-// scope-rename list from (b7).
+// ---- (n-hub4) THE CHUNK-2 FROZEN PROOF — v4.2.0 baseline ----
+// Rebased Chunk 2 (the floor moves v4.1.0 → v4.2.0 with the b7 rebase):
+// the watched surface is unchanged; the authorized set is the Chunk-2
+// motion-treaty list from (b7).
 const N_HUB4_LOCKED_330 = ["css/", "react/", "demo/", "SYSTEM_PROMPT.md", "scripts/", "tools/", "bin/"];
 try {
   const v2SafetyDiff = execFileSync(
     "git",
-    ["diff", "v4.1.0", "--name-only", "--", ...N_HUB4_LOCKED_330],
+    ["diff", "v4.2.0", "--name-only", "--", ...N_HUB4_LOCKED_330],
     { cwd: root, encoding: "utf8" },
   )
     .split("\n")
@@ -1759,11 +1894,11 @@ try {
     .filter((line) => line !== "" && !AUTHORIZED_330.has(line) && !line.startsWith("scripts/goldens/"));
   if (v2SafetyDiff.length > 0) {
     failures.push(
-      `(n-hub4) SAFETY: files changed since v4.1.0 beyond the 4.2.0 authorization — ${v2SafetyDiff.join(", ")} (deltas must be in the enumerated release set)`,
+      `(n-hub4) SAFETY: files changed since v4.2.0 beyond the Chunk-2 authorization — ${v2SafetyDiff.join(", ")} (deltas must be in the enumerated release set)`,
     );
   }
 } catch (error) {
-  failures.push(`(n-hub4) could not diff against v4.1.0 — ${(error instanceof Error ? error.message : String(error)).split("\n")[0]}`);
+  failures.push(`(n-hub4) could not diff against v4.2.0 — ${(error instanceof Error ? error.message : String(error)).split("\n")[0]}`);
 }
 
 // ---- (m1) the compiled MCP server exists (3.5.0 RETARGET) -------------------------
@@ -5593,7 +5728,8 @@ if (!existsSync(llmsFullPath)) {
 {
   const BD1_ALLOWED = new Set(["css/command.css", "css/timeline.css", "css/overlays.css"]);
   const found = new Set();
-  for (const f of readdirSync(resolve(root, "css")).map((name) => join("css", name))) {
+  // css/ recurses (the 4.2.0 Chunk-2 layers/ files join the sweep).
+  for (const f of [...cssFilesFor("css")]) {
     const text = readFileSync(resolve(root, f), "utf8");
     if (text.includes("backdrop-filter")) found.add(f.replaceAll("\\", "/"));
   }

@@ -1,0 +1,173 @@
+/* ==========================================================================
+   MOTION PRIMITIVES — the enter/exit · elevation · stagger trio (4.2.0
+   Chunk 2). Layered into `cascade` by signature-style.css (imported
+   after motion.css). CSS IS the motion system — this file is the
+   system; src/motion/gpuMotion.ts is only the escape hatch.
+
+   THE TREATY (every rule here): transition transform / opacity /
+   clip-path (+ display under allow-discrete) and NOTHING else. The
+   ink quartet moves through --transition-standard; layout geometry
+   never animates; a box-shadow NEVER transitions (the elevation
+   illusion below moves the light, not the shadow).
+
+   MERCY (deliberate departure from the older per-primitive
+   double-media-query pattern): there are NO prefers-reduced-motion
+   blocks in this file. Every duration/step this file consumes is a
+   css/layers/motion-tokens.css custom property, and that file's single
+   central mercy collapses them to 0.01ms under BOTH triggers (the OS
+   media query AND [data-sig-motion="reduced"]). Custom properties
+   inherit into every subtree — shadow trees included — so one block
+   covers everything. The sg-motion-mercy gate records this file as
+   centrally covered; that is the documented design, not an oversight.
+
+   FALLBACK SHAPE: every enhancement here degrades to "appears with no
+   animation". No @starting-style support → the enter state is simply
+   never painted. No allow-discrete support → the declaration drops
+   and display snaps. Perfect failure modes, zero stranded content.
+   ========================================================================== */
+
+/* ==========================================================================
+   1 · ENTER / EXIT — the @starting-style entrance + the attribute exit
+   ==========================================================================
+   Attach .sig-motion-enter (css-first) or [data-sig-motion-enter]
+   (programmatic — the attribute IS the state, the nav/tabs contract).
+   The FIRST frame paints from inside @starting-style (opacity 0 + the
+   8px rise); the element's resting state is the settled one, so the
+   entrance is exactly one transition with no class toggling. The exit
+   is the attribute flip to "exit" — a state, not a removal.
+
+   `display` rides the exit transition under allow-discrete: an element
+   toggled to display:none stays painted for the exit duration and then
+   snaps. Where allow-discrete is unsupported the declaration drops and
+   the display toggle snaps immediately — the documented fallback.
+   will-change is deliberately NOT set here: the primitive may carry
+   text (subpixel AA loss on a persisted layer lease), and a class
+   cannot revoke itself when the one-shot ends. The JS escape hatch
+   owns transient promotion for known-non-text one-shots. */
+.sig-motion-enter,
+[data-sig-motion-enter] {
+  transition:
+    opacity var(--sig-duration-base, 220ms) var(--sig-ease-snap, cubic-bezier(0.2, 0.9, 0.3, 1)),
+    transform var(--sig-duration-base, 220ms) var(--sig-ease-snap, cubic-bezier(0.2, 0.9, 0.3, 1)),
+    display var(--sig-duration-exit, 160ms) allow-discrete;
+}
+
+@starting-style {
+  .sig-motion-enter,
+  [data-sig-motion-enter] {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* The exit half — the attribute flip. Departures are FASTER
+   (--sig-duration-exit < --sig-duration-base): never hold the eye on
+   the way out. The transition-duration longhand overrides the
+   shorthand's durations per property (same cascade slot, later rule). */
+[data-sig-motion-enter="exit"] {
+  opacity: 0;
+  transform: translateY(4px);
+  transition-duration:
+    var(--sig-duration-exit, 160ms),
+    var(--sig-duration-exit, 160ms),
+    var(--sig-duration-exit, 160ms);
+}
+
+/* ==========================================================================
+   2 · ELEVATION — the light answers the pointer, the shadow does not
+   ==========================================================================
+   .sig-elevate  — hover-activated: the host lifts translateY(-2px)
+                   while its ::after (a STATIC ambient shadow, declared
+                   once) fades opacity 0 → 1 and settles scale(1.02) →
+                   scale(1). TWO composited properties transition; the
+                   box-shadow itself is NEVER animated.
+   .sig-elevated — the persistent state: the same ::after shown at rest
+                   (no hover wiring — a statically elevated surface).
+
+   The illusion contract: ::after carries inset: 0 + border-radius:
+   inherit (it IS the element's silhouette) + z-index: -1 under the
+   host's isolation: isolate stacking context, so the shadow paints
+   BEHIND the element without a wrapper. will-change: opacity,
+   transform is PERSISTENT here by design — the one allowed case: the
+   pseudo is an empty box (zero text, zero subpixel AA risk) and the
+   hover loop fires continuously.
+
+   NOTE FOR PAINT-CONTAINED HOSTS: a `contain: paint` ancestor (e.g.
+   .sig-surface-card's perf containment) clips the pseudo's shadow to
+   the host box — the illusion needs the shadow OUTSIDE the border box.
+   Contained surfaces must answer with transform-only motion (see
+   css/surface.css .sig-surface-card--interactive, the documented
+   example) instead of attaching this primitive.
+   ========================================================================== */
+.sig-elevate,
+.sig-elevated {
+  position: relative;
+  isolation: isolate;
+}
+
+.sig-elevate {
+  transition: transform var(--sig-duration-base, 220ms) var(--sig-ease-snap, cubic-bezier(0.2, 0.9, 0.3, 1));
+}
+
+.sig-elevate::after,
+.sig-elevated::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  /* THE STATIC SHADOW — declared once, painted every frame, never a
+     transition target. The rgba elevation literal is the same ambient
+     family surface.css is owner-sanctioned for. */
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+  opacity: 0;
+  transform: scale(1.02);
+  transition:
+    opacity var(--sig-duration-base, 220ms) var(--sig-ease-snap, cubic-bezier(0.2, 0.9, 0.3, 1)),
+    transform var(--sig-duration-base, 220ms) var(--sig-ease-snap, cubic-bezier(0.2, 0.9, 0.3, 1));
+  will-change: opacity, transform;
+}
+
+.sig-elevate:hover {
+  transform: translateY(-2px);
+}
+
+.sig-elevate:hover::after {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.sig-elevated::after {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* ==========================================================================
+   3 · STAGGER — the min()-capped wave
+   ==========================================================================
+   .sig-stagger > * rides --stagger-index (0-based) through the capped
+   calc: min(var(--stagger-index, 0), 8) — a 200-row list animates for
+   8 × step, never forever. The nth-child ladder below covers static
+   markup (indices 0-8); children beyond the ladder keep the fallback 0
+   (they lead the wave rather than trail it forever). For
+   .map()-rendered lists, set the index inline instead — the cap still
+   applies, the ladder becomes decoration:
+
+     <li class="sig-motion-enter" style={{ "--stagger-index": index }}>
+   ========================================================================== */
+.sig-stagger > * {
+  transition-delay: calc(min(var(--stagger-index, 0), 8) * var(--sig-stagger-step, 40ms));
+  /* Keyframe-driven children use the same calc as animation-delay:
+     animation-delay: calc(min(var(--stagger-index, 0), 8) * var(--sig-stagger-step, 40ms)); */
+}
+
+.sig-stagger > *:nth-child(1) { --stagger-index: 0; }
+.sig-stagger > *:nth-child(2) { --stagger-index: 1; }
+.sig-stagger > *:nth-child(3) { --stagger-index: 2; }
+.sig-stagger > *:nth-child(4) { --stagger-index: 3; }
+.sig-stagger > *:nth-child(5) { --stagger-index: 4; }
+.sig-stagger > *:nth-child(6) { --stagger-index: 5; }
+.sig-stagger > *:nth-child(7) { --stagger-index: 6; }
+.sig-stagger > *:nth-child(8) { --stagger-index: 7; }
+.sig-stagger > *:nth-child(9) { --stagger-index: 8; }

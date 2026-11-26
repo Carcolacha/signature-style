@@ -3,7 +3,7 @@
  * verify-style-guard.mjs — THE ANTI-SLOP + MOTION-TREATY GUARD (4.2.0).
  *
  * A standalone, ZERO-DEPENDENCY (node built-ins only) static regression
- * gate for the design system's taste doctrine. Two rule families:
+ * gate for the design system's taste doctrine. Three rule families:
  *
  *   sg-slop-01..19  the nineteen anti-slop rules — arrows-on-buttons, dot
  *                   separators, decorative eyebrows, cream surfaces,
@@ -16,18 +16,28 @@
  *                   currently CLEAN by construction — they exist so the
  *                   slop cannot re-enter.
  *
- *   sg-motion-*     the motion treaty: no `transition: all` outside the
- *                   pinned tokens.css definitions (sg-motion-all); only
- *                   composited properties animate, with the dated
- *                   owner-approved exceptions (sg-motion-props); every
- *                   motion-bearing stylesheet rides a reduced-motion
- *                   story — in-file or the tokens.css central mercy
- *                   (sg-motion-mercy).
+ *   sg-motion-*     the motion treaty (Chunk 2 sweep SHIPPED): no
+ *                   `transition: all` anywhere and no `<prop>
+ *                   var(--transition-standard)` composite (the var
+ *                   expands to a full transition list — the composite is
+ *                   invalid CSS, a dropped declaration) — the enumerated
+ *                   ink token itself is the sanctioned contract
+ *                   (sg-motion-all); only composited properties
+ *                   (transform / opacity / clip-path / registered
+ *                   custom props) plus the ink quartet plus display under
+ *                   allow-discrete may appear in a transition list, with
+ *                   the dated owner-approved exceptions (sg-motion-props);
+ *                   every motion-bearing stylesheet rides a reduced-motion
+ *                   story — in-file, or the central mercy
+ *                   (css/tokens.css + css/layers/motion-tokens.css,
+ *                   sg-motion-mercy); and the gpuMotion.ts hardcoded
+ *                   bezier fallback must byte-match the CSS token
+ *                   (sg-motion-tokenparity).
  *
  * Known, dated violations live in BASELINE_SANCTIONS (rule + file + line
  * ±3, a reason, and the chunk that sweeps them). Sanctioned-but-present
  * sites print as INFO, never failures; sanctions matching nothing print
- * as STALE so Chunk 2/4 can prune them. Any UNSANCTIONED violation
+ * as STALE so a later chunk can prune them. Any UNSANCTIONED violation
  * prints in the violations report and the process exits 1.
  *
  * Usage:
@@ -45,46 +55,20 @@ const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 // The dated debt ledger. `line` is optional; when present the match window
 // is ±3 lines. `removedIn` names the chunk that sweeps the site (null =
 // doctrine exception, swept never — it is ALLOWED, not debt).
+//
+// CHUNK 2 (4.2.0) — the transition:all ledger is GONE: all 56 sites +
+// the wc mirror retired via the --transition-standard enumerated-ink
+// retarget (css/tokens.css:100) and the surface/progress physics swap.
+// Sanctions must shrink, never grow — the sweep entries below are the
+// remaining dated debt (Chunk 4's copy pass) plus the doctrine
+// exceptions.
 
 /** The 4.2.0 audit date every baseline entry inherits. */
 const BASELINE_ADDED = "2026-11-26";
 
-/**
- * `transition: all` call sites (literal `all` or via var(--transition-standard)).
- * DATED DEBT — Chunk 2's motion-treaty sweep retargets every one of these
- * onto composited properties and prunes the entries.
- * @type {Array<[string, number]>}
- */
-const TRANSITION_ALL_SITES = [
-  ["css/cards.css", 125], ["css/cards.css", 606], ["css/cards.css", 661],
-  ["css/cascade.css", 41], ["css/cascade.css", 67], ["css/cascade.css", 96], ["css/cascade.css", 125],
-  ["css/data.css", 132],
-  ["css/editorial.css", 193], ["css/editorial.css", 240], ["css/editorial.css", 356], ["css/editorial.css", 379],
-  ["css/forms.css", 164], ["css/forms.css", 191], ["css/forms.css", 226], ["css/forms.css", 240],
-  ["css/forms.css", 288], ["css/forms.css", 333], ["css/forms.css", 356], ["css/forms.css", 439],
-  ["css/forms.css", 468], ["css/forms.css", 529], ["css/forms.css", 622], ["css/forms.css", 691],
-  ["css/forms.css", 715], ["css/forms.css", 758],
-  ["css/graph.css", 43], ["css/graph.css", 67],
-  ["css/modal.css", 134],
-  ["css/nav.css", 78], ["css/nav.css", 147], ["css/nav.css", 228],
-  ["css/overrides.css", 39], ["css/overrides.css", 59], ["css/overrides.css", 81],
-  ["css/primitives.css", 53],
-  ["css/surface.css", 97],
-  ["css/timeline.css", 185], ["css/timeline.css", 278], ["css/timeline.css", 329],
-  ["css/timeline.css", 355], ["css/timeline.css", 407],
-  ["css/viz.css", 280], ["css/viz.css", 294], ["css/viz.css", 334], ["css/viz.css", 345],
-  ["playground/styles.css", 977], ["playground/styles.css", 1863], ["playground/styles.css", 2004],
-  ["playground/styles.css", 2333], ["playground/styles.css", 2369],
-  ["demo/index.html", 52],
-  ["bin/cli.mjs", 187], ["bin/cli.mjs", 221], ["bin/cli.mjs", 239], ["bin/cli.mjs", 265],
-];
-
 /** Hand-curated entries (grouped sites share one reason line). */
 const CURATED_SANCTIONS = [
   // sg-motion-props — the dated exceptions the treaty documents.
-  { rule: "sg-motion-props", file: "css/viz.css", line: 82,
-    reason: "OWNER-MANDATED physics: the progress fill rides `width 0.3s ease-out` (pinned by gate (v1))",
-    added: BASELINE_ADDED, removedIn: null },
   { rule: "sg-motion-props", file: "playground/styles.css", line: 2410,
     reason: "the viewport emulator's width glide IS the feature (pinned by verify-playground.mjs:5877)",
     added: BASELINE_ADDED, removedIn: null },
@@ -94,10 +78,10 @@ const CURATED_SANCTIONS = [
   { rule: "sg-motion-props", file: "css/motion.css", line: 494,
     reason: "OWNER-APPROVED 4.0.0: MotionLab morphing drawer, the same grid-rows technique (Chunk 4 demo sweep candidate)",
     added: BASELINE_ADDED, removedIn: "chunk-4" },
-  { rule: "sg-motion-props", file: "css/viz.css", line: 231,
-    reason: "OWNER-APPROVED: the StatRing detail strip slides open on grid-template-rows",
+  { rule: "sg-motion-props", file: "css/viz.css", line: 243,
+    reason: "OWNER-APPROVED: the StatRing detail strip slides open on grid-template-rows (the 4.2.0 Chunk-2 retarget restored the dead composite to the author's literal physics)",
     added: BASELINE_ADDED, removedIn: null },
-  { rule: "sg-motion-props", file: "css/viz.css", line: 420,
+  { rule: "sg-motion-props", file: "css/viz.css", line: 437,
     reason: "the StatRing arc: stroke-dashoffset CHANGES glide on the snappy spring (paint-scoped SVG ink)",
     added: BASELINE_ADDED, removedIn: null },
   { rule: "sg-motion-props", file: "css/skeleton.css", line: 38,
@@ -179,23 +163,17 @@ const CURATED_SANCTIONS = [
     reason: "hub copy ('contact with a real org chart') — Chunk 4 re-voices",
     added: BASELINE_ADDED, removedIn: "chunk-4" },
   // sg-motion — the wc shadow-DOM mirrors of the sanctioned physics.
-  { rule: "sg-motion-all", file: "wc/src/elements.ts", line: 127,
-    reason: "the wc :host([interactive]) mirror of the surface hover elevation — Chunk 2 sweeps it with surface.css",
-    added: BASELINE_ADDED, removedIn: "chunk-2" },
-  { rule: "sg-motion-props", file: "wc/src/elements.ts", line: 306,
-    reason: "OWNER-MANDATED physics mirror: the wc progress fill rides `width 0.3s ease-out` (cf. css/viz.css:82, gate (v1))",
-    added: BASELINE_ADDED, removedIn: null },
-  { rule: "sg-motion-props", file: "wc/src/elements.ts", line: 389,
+  { rule: "sg-motion-props", file: "wc/src/elements.ts", line: 400,
     reason: "the wc StatRing arc: stroke-dashoffset glides on the spring (cf. css/viz.css:420)",
     added: BASELINE_ADDED, removedIn: null },
-  { rule: "sg-motion-props", file: "css/viz.css", line: 388,
+  { rule: "sg-motion-props", file: "css/viz.css", line: 406,
     reason: "OWNER-APPROVED 3.7.0: @keyframes sig-line-sweep draws via stroke-dashoffset (the pathLength line sweep)",
     added: BASELINE_ADDED, removedIn: null },
   // sg-slop-04 — the two doctrine whites.
   { rule: "sg-slop-04", file: "css/overlays.css", line: 111,
     reason: "documented doctrine exception #2: destructive-voice #FFFFFF ink on the crimson fill (gates-v400 computes 4.18:1)",
     added: BASELINE_ADDED, removedIn: null },
-  { rule: "sg-slop-04", file: "css/tokens.css", line: 305,
+  { rule: "sg-slop-04", file: "css/tokens.css", line: 315,
     reason: "pinned theme surface: --bg-surface in the Daylight block — theme structure, not an AI cream wash",
     added: BASELINE_ADDED, removedIn: null },
   // sg-slop-09 — the MotionLab frame registry.
@@ -249,8 +227,9 @@ const fileSweep = (rule, files, reason) =>
   files.map((file) => ({ rule, file, reason, added: BASELINE_ADDED, removedIn: "chunk-4" }));
 
 /**
- * The full ledger: curated entries + the generated transition:all sweep +
- * the file-level copy sweeps.
+ * The full ledger: curated entries + the file-level copy sweeps.
+ * (The 56-site sg-motion-all sweep was PRUNED in Chunk 2 — the
+ * enumerated ink retarget retired every site.)
  * @type {Array<{rule: string, file: string, line?: number, reason: string, added: string, removedIn: string|null}>}
  */
 const BASELINE_SANCTIONS = [
@@ -265,14 +244,6 @@ const BASELINE_SANCTIONS = [
     EYEBROW_FILES,
     "decorative card eyebrows without structured payloads — Chunk 4's metadata pass",
   ),
-  ...TRANSITION_ALL_SITES.map(([file, line]) => ({
-    rule: "sg-motion-all",
-    file,
-    line,
-    reason: "DATED BASELINE: --transition-standard / literal-all call site — Chunk 2's motion sweep retargets it",
-    added: BASELINE_ADDED,
-    removedIn: "chunk-2",
-  })),
 ];
 
 // ---- RULE CATALOG ------------------------------------------------------------
@@ -298,9 +269,10 @@ const RULES = {
   "sg-slop-17": "made-up stats (Nx / N%) without a sig-verified-stat marker",
   "sg-slop-18": "runs of two-word sentences in UI copy",
   "sg-slop-19": "scroll-reveal fades (IntersectionObserver) targeting sections",
-  "sg-motion-all": "transition: all / var(--transition-standard) outside tokens.css:100-101",
+  "sg-motion-all": "transition: all, or an invalid <prop> var(--transition-standard) composite (the var is a full list — the declaration drops)",
   "sg-motion-props": "non-composited animated properties (transition/@keyframes targets)",
   "sg-motion-mercy": "motion-bearing CSS without a reduced-motion story",
+  "sg-motion-tokenparity": "gpuMotion.ts SPRING_BEZIER must byte-match css/layers/motion-tokens.css --sig-ease-spring",
 };
 
 // ---- FILE MANIFEST -----------------------------------------------------------
@@ -340,8 +312,11 @@ function walk(dir, exts, out) {
  */
 function collectManifest(root) {
   const abs = [];
-  for (const name of readdirSync(resolve(root, "css"))) {
-    if (name.endsWith(".css")) abs.push(resolve(root, "css", name));
+  // css/ recurses — css/layers/ (the Chunk-2 motion files) is doctrine
+  // surface, not an audit blind spot.
+  for (const entry of readdirSync(resolve(root, "css"), { withFileTypes: true })) {
+    if (entry.isFile() && entry.name.endsWith(".css")) abs.push(resolve(root, "css", entry.name));
+    if (entry.isDirectory()) abs.push(...walk(resolve(root, "css", entry.name), new Set([".css"]), []));
   }
   abs.push(resolve(root, "playground", "styles.css"));
   abs.push(...walk(resolve(root, "playground"), new Set([".tsx", ".html"]), []));
@@ -695,19 +670,29 @@ function transitionDecls(src) {
 /**
  * Resolve a transition property token: `none`/globals drop out (""), and
  * the tokens.css var shortcuts resolve to their documented property
- * (--transition-transform is transform-based). Unknown vars stay verbatim.
+ * group (--transition-transform is transform-based; --transition-standard
+ * is the ENUMERATED INK CONTRACT since the Chunk-2 retarget — it no
+ * longer means `all`). Unknown vars stay verbatim.
  * @param {string} raw first token of a transition segment
  * @returns {string} the resolved property ("" = skip)
  */
 function resolveTransitionProp(raw) {
   if (/^(none|initial|inherit|unset|revert|revert-layer)$/i.test(raw)) return "";
   const varMatch = raw.match(/^var\(--transition-(transform|standard)\)/);
-  if (varMatch !== null) return varMatch[1] === "standard" ? "all" : "transform";
+  if (varMatch !== null) return varMatch[1] === "standard" ? "ink-standard" : "transform";
   return raw;
 }
 
 const COMPOSITED = new Set(["transform", "opacity", "clip-path"]);
-const DATED_ALLOWED = new Set(["stroke-dashoffset", "grid-template-rows", "width", "background-position"]);
+/**
+ * The INK QUARTET — paint-only color transitions. Legal as bare
+ * longhand segments or through the enumerated --transition-standard
+ * contract; they never affect layout and never promote a layer.
+ * @type {Set<string>}
+ */
+const INK = new Set(["color", "border-color", "background-color", "outline-color"]);
+/** Discrete properties legal ONLY under allow-discrete (enter/exit). */
+const DISCRETE_ALLOWED = new Set(["display", "overlay"]);
 
 // ---- RULES: sg-slop ----------------------------------------------------------
 
@@ -910,18 +895,36 @@ function checkScrollReveals(src, starts, file, report) {
 
 /**
  * sg-motion-all + sg-motion-props over one stylesheet-ish source.
+ *
+ * Chunk-2 semantics: the enumerated ink token IS the sanctioned
+ * contract — a segment that is exactly `var(--transition-standard)`
+ * resolves to the ink quartet and passes; a segment that PREFIXES a
+ * property with the var (`background var(--transition-standard)`) is
+ * invalid CSS (the var expands to a full transition list, the whole
+ * declaration drops at computed-value time) and fails under
+ * sg-motion-all. A literal `all` fails unconditionally. The ink
+ * quartet is legal as bare longhand segments; display/overlay only
+ * under allow-discrete (the enter/exit primitive).
  * @returns {void}
  */
 function checkMotionProps(src, starts, file, report) {
   for (const d of transitionDecls(src)) {
     const line = lineOf(starts, d.index);
-    if (d.prop === "all" || /var\(--transition-standard\)/.test(d.value)) {
-      if (!(file === "css/tokens.css" && (line === 100 || line === 101))) {
-        report.add("sg-motion-all", file, line, `transition: ${d.value.slice(0, 70)}`);
-      }
+    if (d.prop === "all") {
+      report.add("sg-motion-all", file, line, `transition: ${d.value.slice(0, 70)}`);
       continue;
     }
-    if (COMPOSITED.has(d.prop) || d.prop.startsWith("--")) continue;
+    if (d.value.includes("var(--transition-standard)") && d.value.trim() !== "var(--transition-standard)") {
+      report.add("sg-motion-all", file, line, `transition: ${d.value.slice(0, 70)} (dead composite — the var expands to a full transition list)`);
+      continue;
+    }
+    if (d.prop === "ink-standard") continue; // the bare enumerated ink contract
+    if (DISCRETE_ALLOWED.has(d.prop)) {
+      if (/allow-discrete/.test(d.value)) continue;
+      report.add("sg-motion-props", file, line, `transition: ${d.value.slice(0, 70)} (discrete ${d.prop} needs allow-discrete)`);
+      continue;
+    }
+    if (COMPOSITED.has(d.prop) || INK.has(d.prop) || d.prop.startsWith("--")) continue;
     report.add("sg-motion-props", file, line, `transition: ${d.value.slice(0, 70)}`);
   }
   for (const kf of keyframesOf(src)) {
@@ -938,9 +941,9 @@ function checkMotionMercy(src, file, report, tokensMercy) {
   if (!hasMotion) return;
   const inFile = /prefers-reduced-motion/.test(src);
   if (!inFile && !tokensMercy) {
-    report.add("sg-motion-mercy", file, 1, "animates but declares no reduced-motion story (and tokens.css central mercy missing)");
+    report.add("sg-motion-mercy", file, 1, "animates but declares no reduced-motion story (and no central mercy anywhere)");
   } else if (!inFile) {
-    report.info(`sg-motion-mercy ${file}: no in-file reduced-motion block — covered by the css/tokens.css central mercy (--dur-* → 1ms + [data-sig-motion="reduced"])`);
+    report.info(`sg-motion-mercy ${file}: no in-file reduced-motion block — covered by the central mercy (css/tokens.css 1ms collapse + css/layers/motion-tokens.css 0.01ms collapse, both triggers)`);
   }
 }
 
@@ -1006,6 +1009,14 @@ export function runStyleGuard(rootDir = REPO_ROOT) {
   const tokensMercy = /prefers-reduced-motion/.test(tokensSrc);
   for (const entry of manifest) auditFile(entry, report, tokensMercy);
 
+  // ---- sg-motion-tokenparity: the JS spring fallback IS the CSS token ----
+  // gpuMotion.ts hardcodes the bezier fallback for --sig-ease-spring so
+  // WAAPI never stalls where linear() degrades. If the CSS declaration
+  // ever retunes, the hardcoded fallback MUST retune with it — this check
+  // is that contract (byte-equality after whitespace collapse).
+  const parity = checkSpringTokenParity(rootDir);
+  if (parity !== null) report.add("sg-motion-tokenparity", parity.file, parity.line, parity.snippet);
+
   const stale = BASELINE_SANCTIONS
     .filter((s) => !report.sanctioned.some((h) => h.rule === s.rule && h.file === s.file && (s.line === undefined || Math.abs(s.line - h.line) <= 3)))
     .map((s) => s.removedIn === null
@@ -1019,6 +1030,38 @@ export function runStyleGuard(rootDir = REPO_ROOT) {
     staleSanctions: stale,
     scanned: manifest.length,
   };
+}
+
+/**
+ * The sg-motion-tokenparity audit: SPRING_BEZIER in src/motion/gpuMotion.ts
+ * must byte-equal the BASE --sig-ease-spring declaration in
+ * css/layers/motion-tokens.css (whitespace-collapsed). Missing on either
+ * side is also a violation — the fallback contract must stay explicit.
+ * @param {string} root repo root
+ * @returns {{file: string, line: number, snippet: string} | null} null = parity holds
+ */
+function checkSpringTokenParity(root) {
+  let cssText;
+  let tsText;
+  try {
+    cssText = readFileSync(resolve(root, "css", "layers", "motion-tokens.css"), "utf8");
+    tsText = readFileSync(resolve(root, "src", "motion", "gpuMotion.ts"), "utf8");
+  } catch {
+    return { file: "src/motion/gpuMotion.ts", line: 1, snippet: "token-parity sources unreadable — motion-tokens.css and gpuMotion.ts must both exist" };
+  }
+  const cssDecl = cssText.match(/--sig-ease-spring\s*:\s*([^;]+);/);
+  if (cssDecl === null) {
+    return { file: "css/layers/motion-tokens.css", line: 1, snippet: "no --sig-ease-spring declaration found — the spring token contract is missing" };
+  }
+  const tsDecl = tsText.match(/SPRING_BEZIER\s*=\s*"([^"]+)"/);
+  if (tsDecl === null) {
+    return { file: "src/motion/gpuMotion.ts", line: 1, snippet: "no SPRING_BEZIER literal found — the WAAPI fallback contract is missing" };
+  }
+  const cssValue = cssDecl[1].replace(/\s+/g, " ").trim();
+  if (cssValue !== tsDecl[1]) {
+    return { file: "src/motion/gpuMotion.ts", line: 1, snippet: `SPRING_BEZIER "${tsDecl[1]}" ≠ css --sig-ease-spring "${cssValue}" — the WAAPI fallback must byte-match the token` };
+  }
+  return null;
 }
 
 // ---- CLI ---------------------------------------------------------------------

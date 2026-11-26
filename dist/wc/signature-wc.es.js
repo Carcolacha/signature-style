@@ -161,9 +161,12 @@ const SURFACE_CSS = `
 }
 .card[data-accent] .title { border-bottom: 2px solid var(--sig-accent); }
 :host([interactive]) .card {
-  transition:
-    transform var(--transition-transform),
-    box-shadow var(--transition-standard);
+  /* 4.2.0 Chunk 2 — the motion-treaty retarget (mirrors css/surface.css):
+     only the composited transform transitions. The old box-shadow +
+     transition-standard segment was a dead composite (the var expands
+     to a full transition list) AND a shadow is never a transition
+     target — the hover shadow swap is an instant paint change now. */
+  transition: transform var(--transition-transform);
 }
 :host([interactive]) .card:hover {
   transform: translateY(-2px);
@@ -303,8 +306,10 @@ const PROGRESS_CSS = `
 }
 .fill {
   height: 100%;
+  width: 100%;
   border-radius: inherit;
-  transition: width 0.3s ease-out;
+  clip-path: inset(0 0 0 0);
+  transition: clip-path 0.3s ease-out;
 }
 .caption {
   font-family: ${FONT_MONO};
@@ -334,7 +339,7 @@ class SigProgressBar extends SigElement {
     fill.className = "fill";
     const accent = this.getAttribute("accent-token");
     fill.style.background = `var(${accent ?? "--sig-cobalt"})`;
-    fill.style.width = `${__privateMethod(this, _SigProgressBar_instances, percent_fn).call(this)}%`;
+    fill.style.clipPath = `inset(0 ${100 - __privateMethod(this, _SigProgressBar_instances, percent_fn).call(this)}% 0 0)`;
     track.appendChild(fill);
     wrap.appendChild(track);
     const limitText = this.getAttribute("limit-text");

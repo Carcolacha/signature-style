@@ -46,8 +46,10 @@
    --sig-peach error-border precedent). Structural UI — buttons, inputs,
    focus rings — keeps Flamingo/Teal, always. Never crossed.
 
-   The ONLY `:root` rule in the package lives inside this `@layer tokens`
-   block — enforced by scripts/verify.mjs and by the ThemeProvider whitelist.
+   The ONLY `:root` rule in the package lives inside the `@layer tokens`
+   files (this block, plus css/layers/motion-tokens.css which joins the
+   same layer via its import) — the ThemeProvider whitelist covers the
+   core engine here.
 
    MULTI-THEME SURFACE ENGINE (3.2.0) — the canonical theme mechanism is the
    `data-sig-theme` attribute on <html>: absent or "mocha" = this :root
@@ -97,7 +99,15 @@
         The control radius (--radius-ui) stays 6px; container cards (the
         archetype surfaces) reference var(--radius-card). Same token
         cascade, one step up the grid (12px = 6px × 2). */
-    --transition-standard: all 0.15s ease-out;
+    --transition-standard: color 0.15s ease-out, border-color 0.15s ease-out, background-color 0.15s ease-out, outline-color 0.15s ease-out;
+    /* 4.2.0 Chunk 2 — the motion-treaty retarget: the value used to be
+       `all 0.15s ease-out`, which made 56 call sites animate every
+       property including layout. The token NAME survives (the one-move
+       retarget) but it is now the ENUMERATED INK CONTRACT: color,
+       border-color, background-color, outline-color — paint-only, no
+       layout, no composite cost. Transforms ride --transition-transform
+       below; enter/exit/elevation motion rides css/layers/
+       motion-tokens.css (--sig-duration-* / --sig-ease-*). */
     --transition-transform: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
     --space-tight: 0.5rem;
     --space-standard: 1rem;

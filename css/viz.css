@@ -37,9 +37,11 @@
    area, point circles. STILL ZERO box-shadow, ZERO hex — chart
    interiors stay flat (the e1 treaty).
 
-   THE ONE TRANSITION is owner-mandated physics: `width 0.3s ease-out`
-   on the fill. `prefers-reduced-motion` turns it off outright — motion
-   is a gift, not a requirement.
+   THE ONE TRANSITION is owner-mandated physics, retargeted 4.2.0
+   Chunk 2: the fill reveals through `clip-path 0.3s ease-out` (the
+   width animation is retired — layout never animates; see the fill
+   rule below). `prefers-reduced-motion` turns it off outright —
+   motion is a gift, not a requirement.
 
    2.9.0 CONTAINER REFLOW — `.sig-stat-card` inside an inline-size
    container (the playground's `.sig-cell` wrapper) at ≥ 360px docks
@@ -75,11 +77,22 @@
 }
 
 /* The fill — height 100% of the track, inherits the track's radius,
-   animates its width with the owner-mandated physics. */
+   paints at FULL width and reveals through clip-path. 4.2.0 Chunk 2
+   THE RETARGET (owner physics preserved): the fill used to animate
+   `width 0.3s ease-out` — layout work per frame, the exact thing the
+   motion treaty bans. The value now arrives as an inline
+   `clip-path: inset(0 <p>% 0 0)` (right-side reveal) and only the
+   CLIP animates — composited, zero layout. clip-path over scaleX on
+   purpose: the fill carries the track's 6px radius and a scaleX would
+   squash the right cap flat as the fill narrows; the reveal trades
+   the rounded right edge for a straight cut and keeps every other
+   pixel of the anatomy identical. */
 .sig-progress__fill {
   height: 100%;
+  width: 100%;
   border-radius: inherit;
-  transition: width 0.3s ease-out;
+  clip-path: inset(0 0 0 0);
+  transition: clip-path 0.3s ease-out;
 }
 
 /* Motion is a gift, not a requirement: no fill animation when the
@@ -228,7 +241,12 @@
 .sig-ring__detail {
   display: grid;
   grid-template-rows: 0fr;
-  transition: grid-template-rows var(--transition-transform);
+  /* 4.2.0 Chunk 2: `grid-template-rows var(--transition-transform)` was
+     a dead composite (the var expands to a full transition list — the
+     declaration dropped and the strip snapped). The owner-approved
+     slide is restored with the same physics the author picked,
+     inlined: 0.3s on the mechanical cubic-bezier. */
+  transition: grid-template-rows 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .sig-ring__detail[data-open="true"] {
   grid-template-rows: 1fr;

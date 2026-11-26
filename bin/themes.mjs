@@ -33,7 +33,7 @@ const SHARED_TOKENS = Object.freeze({
   "--font-sans": `"Inter", system-ui, sans-serif`,
   "--radius-ui": "6px", // :root legacy default — GEOMETRY_PRESETS.standard retunes to 8px at scaffold time
   "--radius-card": "12px",
-  "--transition-standard": "all 0.15s ease-out",
+  "--transition-standard": "color 0.15s ease-out, border-color 0.15s ease-out, background-color 0.15s ease-out, outline-color 0.15s ease-out", // 4.2.0 Chunk 2: the enumerated ink contract (was `all 0.15s ease-out` — layout never animates)
   "--transition-transform": "transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1)",
   "--space-tight": "0.5rem",
   "--space-standard": "1rem",

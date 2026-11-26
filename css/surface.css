@@ -38,8 +38,12 @@
    ANATOMY (the Shed skeleton, byte-honest from the playground):
    meta row (teal all-caps eyebrow + muted mono path) → ruled title →
    content slot. The interactive modifier carries the tactile half:
-   the surface answers the pointer by rising 2px and deepening its
-   ambient shadow, on the package's own transition tokens.
+   the surface answers the pointer by rising on the composited
+   transform (4.2.0 Chunk 2 — the ONLY transition; the hover shadow
+   swap is an instant paint change, because a paint-contained card
+   cannot host the ::after illusion and a box-shadow never
+   transitions). The generic illusion for uncontained hosts:
+   css/layers/motion-primitives.css (.sig-elevate).
    ========================================================================== */
 
 /* ---- the surface card ------------------------------------------------------ */
@@ -91,12 +95,25 @@
     0 22px 52px rgba(0, 0, 0, 0.60);
 }
 
-/* The tactile modifier — the surface answers the pointer. The transition
-   lives HERE, on the modifier, so a static card pays no transition cost. */
+/* The tactile modifier — the surface answers the pointer. 4.2.0 Chunk 2
+   THE MOTION-TREATY RETARGET: only `transform` transitions here. The
+   old `box-shadow var(--transition-standard)` segment was doubly dead —
+   the var expanded to a full transition list (invalid composite) AND a
+   shadow is never a transition target under the e1-motion amendment —
+   so the whole declaration dropped and the card never transitioned at
+   all. Now the lift glides on the composited transform; the deepened
+   hover shadow swaps as an INSTANT paint change (a state, like an ink
+   change — never an animation).
+
+   WHY NOT THE ::after ILLUSION (.sig-elevate): the card is a
+   paint-contained island (contain: layout style paint, the (pf1)
+   60fps contract) and paint containment CLIPS a pseudo-element's
+   shadow at the card's border box — measured, not assumed. Contained
+   surfaces answer with transform-only motion; the generic illusion
+   primitive lives for uncontained hosts in css/layers/
+   motion-primitives.css. */
 .sig-surface-card--interactive {
-  transition:
-    transform var(--transition-transform),
-    box-shadow var(--transition-standard);
+  transition: transform var(--transition-transform);
 }
 
 .sig-surface-card--interactive:hover {
@@ -109,7 +126,8 @@
 /* Elevation-aware hover reconciliation (2.6.0): interactive+floating
    lifts the full -4px (the floating card is already off the ground);
    interactive+flat keeps the lift but NEVER grows a shadow — flat is
-   the border-only tier. */
+   the border-only tier. The shadow swaps stay instant paint changes
+   (see the retarget note above). */
 .sig-surface-card--interactive[data-elevation="flat"]:hover {
   transform: translateY(-2px);
   box-shadow: none;
@@ -137,7 +155,10 @@
 }
 
 /* The chromatic glow: the accent answers the pointer — a 1px accent ring
-   plus a soft accent halo layered over the tier shadow. */
+   plus a soft accent halo layered over the tier shadow. 4.2.0 Chunk 2:
+   the shadow layers here are instant hover states (paint changes), the
+   ONLY transition on the card is transform (see the interactive
+   modifier above). */
 .sig-surface-card--interactive[data-accent]:hover {
   transform: translateY(-2px);
   box-shadow:

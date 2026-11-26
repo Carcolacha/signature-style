@@ -237,8 +237,11 @@
     background: var(--text-muted);
     top: 0.25rem;    /* (24 − 16) / 2 = 4px — vertically centered */
     left: 0.25rem;   /* 4px rest inset */
-    transition: transform var(--transition-standard),
-      background var(--transition-standard);
+    /* 4.2.0 Chunk 2: the dead composite retired. `transform
+       var(--transition-standard)` was invalid — the var expands to a
+       full transition LIST, so the whole declaration dropped at
+       computed-value time and the knob always snapped. To restore a
+       slide legally: `transition: var(--transition-transform)`. */
   }
   .sig-switch__pill[aria-checked="true"] {
     background: var(--color-cake-secondary); /* Teal — the owner-spec'd on state */
@@ -353,7 +356,10 @@
     top: 0.1875rem;
     left: 0.3125rem;
     opacity: 0;
-    transition: opacity var(--transition-standard);
+    /* 4.2.0 Chunk 2: `opacity var(--transition-standard)` was dead —
+       the var expands to a full transition list (invalid composite,
+       declaration dropped). The check mark snaps; fade it back with
+       `transition: opacity var(--sig-duration-fast) var(--sig-ease-snap)`. */
   }
   .sig-checkbox__input:checked::after {
     opacity: 1;
@@ -712,7 +718,11 @@
     flex: 1;
     background: var(--bg-surface); /* the empty segment */
     border-radius: 999px; /* segment = a pill sliver, the switch-shape echo */
-    transition: background var(--transition-standard);
+    /* 4.2.0 Chunk 2: `background var(--transition-standard)` was dead
+       (invalid composite — the var is a full transition list). The
+       stage colors snap; ride the bare `transition:
+       var(--transition-standard)` (background-color is in the ink
+       quartet) to transition legally. */
   }
   .sig-password__meter[data-score="1"] span:nth-child(1) {
     background: var(--sig-peach);

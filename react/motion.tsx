@@ -393,6 +393,27 @@ export function KineticSurface({
 }
 
 /* ==========================================================================
+   THE GPU ESCAPE HATCH — src/motion/gpuMotion.ts, re-exported (4.2.0
+   Chunk 2). CSS is the motion system (css/layers/motion-primitives.css);
+   these four are the sanctioned WAAPI escape hatch for springs from
+   live values, FLIP between measured boxes, and imperative one-shots.
+   prefersReducedMotion is the central probe; animateGPU enforces the
+   GPU-only keyframe treaty (TypeError otherwise) with CSS.supports
+   easing validation; flip() is the transform-only First→Last player;
+   spring() rides --sig-ease-spring (the bezier fallback mirrored in
+   gpuMotion.ts is pin-parity-checked by sg-motion-tokenparity). No
+   choreography/stagger here — the cascade owns it.
+   ========================================================================== */
+export {
+  prefersReducedMotion,
+  animateGPU,
+  flip,
+  spring,
+  type GPUKeyframe,
+  type GPUMotionOptions,
+} from "../src/motion/gpuMotion.js";
+
+/* ==========================================================================
    3.9.0 THE COLORFUL KINETIC SUITE — four primitives join the engine,
    same treaty (ONLY transform/opacity/clip-path/registered custom
    properties animate — never box-shadow; the aurora beam is a conic

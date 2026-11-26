@@ -22,8 +22,10 @@
  *        instances of all six elements with attributes) must render —
  *          · every element upgrades (customElements.get + shadowRoot
  *            populated);
- *          · sig-progress-bar fill width ≈ value/max and aria-valuenow
- *            matches;
+ *          · sig-progress-bar fill clip-path reveal ≈ value/max
+ *            (inline inset right-side %) and aria-valuenow matches;
+ *            the computed transition rides clip-path (4.2.0 Chunk 2 —
+ *            the width glide is retired);
  *          · sig-stat-ring readout reads "85%" and CHANGES to "40%"
  *            after setAttribute("value", "40") — the stroke-dashoffset
  *            transition is present (computed style) and the arc settles
@@ -187,13 +189,21 @@ function pageAssertions() {
     return el.shadowRoot !== null && el.shadowRoot.childElementCount > 0;
   });
 
-  // (a) progress: fill width ratio + aria.
+  // (a) progress: fill clip-path ratio + aria. 4.2.0 Chunk 2: the fill
+  // paints FULL width and reveals through an inline clip-path — the
+  // RATIO lives in the inline `inset(0 <p>% 0 0)` right inset.
   const progress = $("sig-progress-bar");
   const track = progress.shadowRoot.querySelector(".track");
   const fill = progress.shadowRoot.querySelector(".fill");
   const trackWidth = track.getBoundingClientRect().width;
-  const fillWidth = fill.getBoundingClientRect().width;
-  results.progressRatio = trackWidth > 0 ? fillWidth / trackWidth : -1;
+  const fillClip = fill.style.clipPath;
+  const clipMatch = fillClip.match(/inset\(0(?:px)?\s+([\d.]+)%\s+0(?:px)?\s+0(?:px)?\)/);
+  const fillClipRatio = clipMatch === null ? -1 : 1 - Number.parseFloat(clipMatch[1]) / 100;
+  const fillComputedTransition = getComputedStyle(fill).transitionProperty;
+  results.progressRatio = clipMatch === null ? -1 : fillClipRatio;
+  results.progressClipInline = fillClip;
+  results.progressClipTransition = fillComputedTransition;
+  results.progressTrackWidth = trackWidth;
   results.progressAriaNow = progress.getAttribute("aria-valuenow");
 
   // (b) ring: readout, transition presence. (The REACTIVE value change
@@ -328,7 +338,10 @@ if (failures.length === 0) {
       fail("wc-proof", `not every element has a populated shadowRoot: ${JSON.stringify(r.shadows)}`);
     }
     if (Math.abs(r.progressRatio - 0.7) > 0.01) {
-      fail("wc-proof", `progress fill ratio must be ≈0.70 for value=70/max=100, got ${r.progressRatio.toFixed(3)}`);
+      fail("wc-proof", `progress fill clip-path reveal must be ≈0.70 for value=70/max=100, got ${r.progressRatio.toFixed(3)} (inline: ${r.progressClipInline})`);
+    }
+    if (!String(r.progressClipTransition).includes("clip-path")) {
+      fail("wc-proof", `progress fill must transition clip-path (the Chunk-2 retarget), computed: ${JSON.stringify(r.progressClipTransition)}`);
     }
     if (r.progressAriaNow !== "70") {
       fail("wc-proof", `progress aria-valuenow must be "70", got ${JSON.stringify(r.progressAriaNow)}`);

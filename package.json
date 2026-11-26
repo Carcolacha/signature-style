@@ -47,6 +47,8 @@
     "!react/forms.tsx",
     "!react/toast.tsx",
     "dist/wc",
+    "src/motion",
+    "!src/motion/gpuMotion.ts",
     "!react/surface.tsx",
     "!react/data.tsx",
     "!react/editorial.tsx",

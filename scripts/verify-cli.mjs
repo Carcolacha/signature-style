@@ -527,12 +527,13 @@ function gatePack() {
   const notice = `${res.stdout ?? ""}\n${res.stderr ?? ""}`;
   const match = notice.match(/total files:\s*(\d+)/);
   const total = match ? Number(match[1]) : -1;
-  // 68 (the 3.9.0 tarball) + css/overlays.css + react/overlays.js +
-  // react/overlays.d.ts — the ConfirmDialog norm's three shipped files
-  // (the overlays.tsx SOURCE is negated in package.json's files array
-  // like every other package source; playground files are excluded —
-  // the templates ride the EMBEDDED copies in bin/templates.mjs).
-  check(total === 71, "b3 \u00b7 pack reports EXACTLY 71 files (68 + overlays.css/js/d.ts — the ConfirmDialog norm ships)", `found ${total}`);
+  // 75 (the 4.2.0 Chunk-2 tarball): 71 (68 + the overlays trio) +
+  // css/layers/motion-tokens.css + css/layers/motion-primitives.css +
+  // src/motion/gpuMotion.js + src/motion/gpuMotion.d.ts — the motion
+  // layer + the gpuMotion escape hatch ship (react/motion.js re-exports
+  // from the hatch, so the relative import must resolve in the tarball;
+  // the gpuMotion.ts SOURCE is negated like every package source).
+  check(total === 75, "b3 \u00b7 pack reports EXACTLY 75 files (71 + the motion layer pair + src/motion/gpuMotion.js/.d.ts)", `found ${total}`);
 }
 
 // ---------------------------------------------------------------------------

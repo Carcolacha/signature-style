@@ -1,0 +1,89 @@
+/* ==========================================================================
+   MOTION TOKENS — the Chunk-2 motion-treaty dial (4.2.0).
+   Layered into `tokens` by signature-style.css (imported immediately
+   after ./tokens.css). This file carries NO internal @layer block on
+   purpose: the import's `layer(tokens)` destination IS the layer — an
+   internal block would nest (tokens.tokens) and lose the slot.
+
+   CANONICAL FOR NEW WORK: the --sig-duration-* / --sig-stagger-step /
+   --sig-ease-snap / --sig-ease-spring sextet below is the motion
+   contract new code consumes. The older kinetic nine (--ease-* /
+   --dur-* in css/tokens.css, 3.7.0) keep their exact values and their
+   existing consumers — retuning them is visual churn, which is banned
+   — but they are LEGACY: new styles ride the --sig-* names.
+
+   THE EASING CONTRACT: cubic-bezier everywhere (works in every engine,
+   no detection in the cascade). --sig-ease-spring declares the bezier
+   BASE and re-declares a tuned linear() spring under @supports — the
+   same enhancement shape tokens.css uses for the kinetic nine. The
+   bezier base is mirrored BYTE-FOR-BYTE as SPRING_BEZIER in
+   src/motion/gpuMotion.ts; the sg-motion-tokenparity style-guard check
+   fails the build if the two ever drift.
+
+   REDUCED-MOTION MERCY (the single central block): durations collapse
+   to 0.01ms — deliberately NOT 0ms, because a 0ms transition fires no
+   transitionend/animationend event and the JS escape hatches listen
+   for exactly those. This extends the tokens.css 1ms mercy precedent
+   and keeps both triggers (the OS media query AND the
+   [data-sig-motion="reduced"] subtree override). It is the ONLY
+   reduced-motion block the motion layer needs: custom properties
+   inherit into every subtree — shadow trees included — so
+   css/layers/motion-primitives.css and every consumer collapse for
+   free. NO per-component media queries, ever.
+
+   WHITELIST DELIBERATE: these tokens are NOT in the ThemeProvider
+   TOKEN_KEYS whitelist (gate (d) reads css/tokens.css, which is
+   untouched). They are layer-internal machinery — consumers set them
+   via inline style exactly like --stagger-index, not through the typed
+   theme surface, and they must never join tokens.json.
+   ========================================================================== */
+
+:root {
+  /* -- the duration ladder (exit is faster than enter — departures
+        should never hold the eye) ------------------------------------ */
+  --sig-duration-fast: 140ms;
+  --sig-duration-base: 220ms;
+  --sig-duration-exit: 160ms;
+  /* -- the stagger step — consumed through the min()-capped calc in
+        css/layers/motion-primitives.css (.sig-stagger) so a long list
+        can never animate forever ------------------------------------- */
+  --sig-stagger-step: 40ms;
+
+  /* -- THE SNAP — the working ease: fast departure, decisive arrival,
+        no overshoot (hovers, enters, ink) ---------------------------- */
+  --sig-ease-snap: cubic-bezier(0.2, 0.9, 0.3, 1);
+
+  /* -- THE SPRING — the bezier BASE (the hardened back-out). Where
+        linear() is supported the @supports block below swaps in the
+        sampled spring; where it is not, this bezier IS the contract.
+        gpuMotion.ts SPRING_BEZIER must equal this value. ------------- */
+  --sig-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* linear() is Chrome 113+ / Safari 17.2 / Firefox 112+ — same test the
+   tokens.css kinetic fallback uses. The sampling is the house snappy
+   spring (damped fast overshoot + settle): the damped overshoot (>1.0)
+   and the settle are exact, not approximated. */
+@supports (transition-timing-function: linear(0, 1)) {
+  :root {
+    --sig-ease-spring: linear(0, 0.44 6.4%, 0.83 12.9%, 1.02 18.6%, 1.08 24.2%, 1.09 28.9%, 1.05 34.9%, 0.98 42.4%, 0.97 48.5%, 1.01 58.6%, 1 69.1%, 1);
+  }
+}
+
+/* -- THE MERCY — one block, both triggers, 0.01ms (not 0ms: keep the
+   transitionend/animationend lifecycle alive for the JS escape hatch).
+   Declared AFTER :root so it wins the cascade at equal specificity. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --sig-duration-fast: 0.01ms;
+    --sig-duration-base: 0.01ms;
+    --sig-duration-exit: 0.01ms;
+    --sig-stagger-step: 0ms;
+  }
+}
+[data-sig-motion="reduced"] {
+  --sig-duration-fast: 0.01ms;
+  --sig-duration-base: 0.01ms;
+  --sig-duration-exit: 0.01ms;
+  --sig-stagger-step: 0ms;
+}

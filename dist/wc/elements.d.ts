@@ -61,8 +61,10 @@ export declare class SigBadge extends SigElement {
 /**
  * `<sig-progress-bar>` — the track twin of `<ProgressBar>`. The host
  * carries the progressbar ARIA contract (role + valuenow recomputed on
- * every `value` change); the fill width animates with the
- * owner-mandated physics (width 0.3s ease-out).
+ * every `value` change); the fill reveals through the inline
+ * `clip-path: inset(0 <p>% 0 0)` and only the clip animates with the
+ * owner-mandated physics (clip-path 0.3s ease-out — the 4.2.0
+ * Chunk-2 retarget of the width glide).
  */
 export declare class SigProgressBar extends SigElement {
     #private;

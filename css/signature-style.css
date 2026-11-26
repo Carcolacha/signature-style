@@ -1,6 +1,7 @@
 @layer tokens, base, cascade, overrides;
 @import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap");
 @import "./tokens.css";
+@import "./layers/motion-tokens.css" layer(tokens);
 @import "./timeline.css" layer(cascade);
 @import "./modal.css" layer(cascade);
 @import "./nav.css" layer(cascade);
@@ -13,6 +14,7 @@
 @import "./cards.css" layer(cascade);
 @import "./graph.css" layer(cascade);
 @import "./motion.css" layer(cascade);
+@import "./layers/motion-primitives.css" layer(cascade);
 @import "./command.css" layer(cascade);
 @import "./skeleton.css" layer(cascade);
 @import "./editorial.css" layer(cascade);
@@ -40,7 +42,10 @@
       come before). It loads offline-safe: the --font-sans token falls
       back to system-ui when Google Fonts is unreachable.
    3. The layer files follow, tokens first so every later layer can read
-      the custom properties.
+      the custom properties. css/layers/motion-tokens.css joins the
+      tokens layer right after the core (4.2.0 — the motion-treaty
+      dial); css/layers/motion-primitives.css joins the cascade layer
+      after motion.css.
 
    TYPOGRAPHY: Inter is the global default via --font-sans.
    400 for body text, 500 for buttons/actions, 600 for headings.
@@ -48,9 +53,22 @@
    BORDER DOCTRINE: zero drop shadows anywhere — with the ONE 2.2.0
    owner sanction: css/surface.css carries the ambient elevation
    contract for the .sig-surface-card / .sig-page-hero primitives
-   (owner-sanctioned, scoped to that file, gate-enforced). Surfaces
-   without elevation are separated with a hairline instead:
+   (owner-sanctioned, scoped to that file, gate-enforced; 4.2.0 Chunk 2
+   amended: hover ELEVATION MOTION answers with transform only — a
+   box-shadow never transitions). The generic illusion primitive lives
+   in css/layers/motion-primitives.css (.sig-elevate: a static shadow
+   on ::after revealed by opacity + scale — the shadow itself is never
+   animated). Surfaces without elevation are separated with a hairline
+   instead:
      border: 1px solid color-mix(in srgb, var(--text-muted) 20%, transparent);
+
+   MOTION DOCTRINE (4.2.0 Chunk 2): only transform, opacity and
+   clip-path ever TRANSITION; the enumerated ink quartet (color,
+   border-color, background-color, outline-color) moves through
+   --transition-standard; layout geometry (width/top/left) never
+   animates. The dial: css/layers/motion-tokens.css. The primitives:
+   css/layers/motion-primitives.css. The JS escape hatch:
+   src/motion/gpuMotion.ts.
    ========================================================================== */
 
 /* -- base: a minimal, opinionated floor ------------------------------------ */

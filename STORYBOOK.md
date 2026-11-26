@@ -22,8 +22,9 @@ Signature Style is a **Catppuccin-mapped minimalist environment built for human 
 
 | What moves | Token | Physics |
 |---|---|---|
-| Colors & opacity | `--transition-standard` | `all 0.15s ease-out` — instant to start, fast to settle |
+| The ink quartet (color, border-color, background-color, outline-color) | `--transition-standard` | the enumerated ink contract (4.2.0; was `all 0.15s ease-out`) — instant to start, fast to settle, layout NEVER rides it |
 | Transforms | `--transition-transform` | `transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1)` — smooth arrival |
+| Enters & exits | `--sig-duration-base / --sig-duration-exit` | 220ms in / 160ms out on `--sig-ease-snap` (@starting-style + allow-discrete primitives, css/layers/motion-primitives.css) |
 | The press | `:active` | `transform: scale(0.97)` — a tactile, mechanical click |
 
 And one humane rule above the physics: **motion is a gift, not a requirement** — everything respects `prefers-reduced-motion`.

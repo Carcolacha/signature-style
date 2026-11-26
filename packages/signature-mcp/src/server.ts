@@ -46,12 +46,13 @@
  *                             interactive element to wake :hover/:focus
  *                             transitions, re-collect, then classify
  *                             every animation/transition target against
- *                             the composited allowlist (transform /
- *                             opacity / clip-path / registered --sig-*
- *                             custom properties). Violations outside the
- *                             sanctioned hooks + the dated motion
- *                             baselines are reported as {selectorChain,
- *                             property, source}.
+ *                             the allowlist (transform / opacity /
+ *                             clip-path / the enumerated ink quartet /
+ *                             display under allow-discrete / registered
+ *                             --sig-* custom properties — Chunk 2).
+ *                             Violations outside the sanctioned hooks +
+ *                             the dated motion baselines are reported as
+ *                             {selectorChain, property, source}.
  *
  *   capture_viewport_matrix → NEW. For each viewport in the matrix
  *                             (default 375×812 / 768×1024 / 1440×900 /
@@ -185,22 +186,24 @@ interface MotionRow {
 
 /**
  * The e1-treaty sanctioned hooks PLUS the dated motion-treaty baselines
- * (4.2.0): the interactive elevation (Chunk 2 prunes), the paint-only
- * skeleton shimmer, the compliant beacon ping, the owner-approved
- * grid-rows drawers, the mandated fill physics and the emulator's width
- * glide. (The composited allowlist itself — transform / opacity /
- * clip-path / registered --sig-* custom properties — lives inside
+ * (4.2.0). Chunk 2 NARROWED the list: the surface-card hover is
+ * transform-only now (its shadow swap is an instant paint change, never
+ * a transition) and the progress fill reveals through composited
+ * clip-path — both compliant, neither needs a sanction anymore. Still
+ * sanctioned: the paint-only skeleton shimmer, the compliant beacon
+ * ping, the owner-approved grid-rows drawers and the emulator's width
+ * glide. (The runtime allowlist itself — transform / opacity /
+ * clip-path / the ink quartet via --transition-standard / display under
+ * allow-discrete / registered --sig-* custom properties — lives inside
  * sweepMotion, which is serialized into the page.)
  */
 const MOTION_BASELINE_SELECTORS = [
   SANCTIONED_SURFACES,
-  ".sig-surface-card--interactive",
   ".sig-skeleton",
   ".sig-beacon",
   ".sig-accordion__body",
   ".sig-lab-morph",
   ".sig-ring__detail",
-  ".sig-progress__fill",
   ".tpl-studio__stage",
 ].join(", ");
 
@@ -602,6 +605,11 @@ function sweepMotion(cfg: { allowed: string[] }): {
   // NOTE: this function is SERIALIZED into the page — everything it uses
   // must be defined inside it (module constants are not captured).
   const COMPOSITED = new Set(["transform", "opacity", "clip-path"]);
+  // 4.2.0 Chunk 2 — the ENUMERATED INK QUARTET: paint-only color motion
+  // through --transition-standard (layout never rides it). display /
+  // overlay are legal under the enter/exit primitive's allow-discrete.
+  const INK = new Set(["color", "border-color", "background-color", "outline-color"]);
+  const DISCRETE_ALLOWED = new Set(["display", "overlay"]);
   const CUSTOM_PROP_PREFIX = "--sig-";
   /** Comma-split a computed list, dropping the none/noop entries. */
   function listOf(value: string): string[] {
@@ -693,7 +701,7 @@ function sweepMotion(cfg: { allowed: string[] }): {
     violations.push({ selectorChain: chainOf(el), property, source });
   }
   function nonComposited(el: Element | null, prop: string, source: string, suffix = ""): void {
-    if (COMPOSITED.has(prop) || prop.startsWith(CUSTOM_PROP_PREFIX)) return;
+    if (COMPOSITED.has(prop) || INK.has(prop) || DISCRETE_ALLOWED.has(prop) || prop.startsWith(CUSTOM_PROP_PREFIX)) return;
     report(el, prop + suffix, source);
   }
   let animationsChecked = 0;
@@ -761,7 +769,7 @@ server.registerTool(
   {
     title: "Audit Motion Treaty (Runtime)",
     description:
-      "Operationalizes the motion treaty at runtime: sweeps EVERY element of the rendered Signature Style app (light DOM + every shadow root), collects document.getAnimations() (pseudo-elements included), then synthetically hovers/focuses each interactive element (button, a, [role=button], input, .sig-surface-card--interactive) to activate :hover/:focus transitions and re-collects. Every animation/transition target is classified through its keyframes + computed transition-property/animation-name against the composited allowlist (transform / opacity / clip-path / registered --sig-* custom properties). Violations OUTSIDE the sanctioned selectors (the e1 hooks + .sig-surface-card--interactive + the dated motion baselines) are reported as {selectorChain, property, source}. Requires the playground dev server (`npm run playground`).",
+      "Operationalizes the motion treaty at runtime: sweeps EVERY element of the rendered Signature Style app (light DOM + every shadow root), collects document.getAnimations() (pseudo-elements included), then synthetically hovers/focuses each interactive element (button, a, [role=button], input, .sig-surface-card--interactive) to activate :hover/:focus transitions and re-collects. Every animation/transition target is classified through its keyframes + computed transition-property/animation-name against the allowlist (transform / opacity / clip-path / the enumerated ink quartet via --transition-standard / display under allow-discrete / registered --sig-* custom properties — the 4.2.0 Chunk-2 contract). Violations OUTSIDE the sanctioned selectors (the e1 hooks + the dated motion baselines) are reported as {selectorChain, property, source}. Requires the playground dev server (`npm run playground`).",
     inputSchema: {
       url: z.string().url().optional().describe("App URL (default http://localhost:5173)"),
       selectors: z.array(z.string()).optional().describe(

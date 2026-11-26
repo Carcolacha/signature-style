@@ -21,5 +21,8 @@ export { ActionTile, FlipCard, AccordionCard, MatchupCard, ContentCard, Referenc
 export { KnowledgeGraph, layoutGraph, layoutTree, layoutRadial, treeEdge, cubicBezierEdge, isTypingTarget, } from "./graph.js";
 export { CommandPalette, } from "./command.js";
 export { SkeletonLine, SkeletonCard, SkeletonTableRow, } from "./skeleton.js";
-export { AnimatedNumber, springProgress, MotionReveal, KineticSurface, AuroraBorderCard, TiltSurface, StatusBeacon, WaveformBars, } from "./motion.js";
+export { AnimatedNumber, springProgress, MotionReveal, KineticSurface, AuroraBorderCard, TiltSurface, StatusBeacon, WaveformBars, 
+// the GPU escape hatch (4.2.0 Chunk 2) — re-exported from
+// src/motion/gpuMotion.ts via react/motion.js
+prefersReducedMotion, animateGPU, flip, spring, } from "./motion.js";
 export { ConfirmDialog, useFocusReturn, } from "./overlays.js";

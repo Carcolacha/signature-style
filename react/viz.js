@@ -6,7 +6,7 @@ export function ProgressBar({ value, colorToken, label, limitText }) {
         return null;
     }
     const clamped = Math.min(100, Math.max(0, value));
-    return (_jsxs(_Fragment, { children: [_jsx("div", { className: "sig-progress", role: "progressbar", "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": clamped, "aria-label": label, children: _jsx("div", { className: "sig-progress__fill", style: { width: `${clamped}%`, background: `var(${colorToken})` } }) }), limitText !== undefined && (_jsx("div", { className: "sig-progress__caption", children: limitText }))] }));
+    return (_jsxs(_Fragment, { children: [_jsx("div", { className: "sig-progress", role: "progressbar", "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": clamped, "aria-label": label, children: _jsx("div", { className: "sig-progress__fill", style: { clipPath: `inset(0 ${100 - clamped}% 0 0)`, background: `var(${colorToken})` } }) }), limitText !== undefined && (_jsx("div", { className: "sig-progress__caption", children: limitText }))] }));
 }
 /** The enum's exact px diameters — 8px-grid multiples, frozen values. */
 export const STAT_RING_SIZES = {

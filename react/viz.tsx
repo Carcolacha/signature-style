@@ -64,9 +64,12 @@ import { memo, useId, useState, type CSSProperties } from "react";
  * `<ProgressBar>` — the chromatic-colored budget bar.
  *
  * ONE `div.sig-progress` (role="progressbar", full aria value
- * contract) containing ONE `div.sig-progress__fill` whose width is
- * the clamped value. The fill animates `width 0.3s ease-out`
- * (owner-mandated physics; `prefers-reduced-motion` disables it).
+ * contract) containing ONE `div.sig-progress__fill` that paints at
+ * full width and reveals through an inline
+ * `clip-path: inset(0 <p>% 0 0)` — p = the clamped value. The fill
+ * animates `clip-path 0.3s ease-out` (the 4.2.0 Chunk-2 retarget of
+ * the owner-mandated physics: composited, layout never animates;
+ * `prefers-reduced-motion` disables it).
  * The track is `var(--bg-inset)` with the 20% hairline boundary
  * (2.2.0: visible 100% boundary on ANY card); the fill is
  * `var(colorToken)` — a `--sig-*` token or the component refuses
@@ -120,7 +123,7 @@ export function ProgressBar({ value, colorToken, label, limitText }: ProgressBar
       >
         <div
           className="sig-progress__fill"
-          style={{ width: `${clamped}%`, background: `var(${colorToken})` }}
+          style={{ clipPath: `inset(0 ${100 - clamped}% 0 0)`, background: `var(${colorToken})` }}
         />
       </div>
       {limitText !== undefined && (

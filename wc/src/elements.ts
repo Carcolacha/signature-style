@@ -125,9 +125,12 @@ const SURFACE_CSS = `
 }
 .card[data-accent] .title { border-bottom: 2px solid var(--sig-accent); }
 :host([interactive]) .card {
-  transition:
-    transform var(--transition-transform),
-    box-shadow var(--transition-standard);
+  /* 4.2.0 Chunk 2 — the motion-treaty retarget (mirrors css/surface.css):
+     only the composited transform transitions. The old box-shadow +
+     transition-standard segment was a dead composite (the var expands
+     to a full transition list) AND a shadow is never a transition
+     target — the hover shadow swap is an instant paint change now. */
+  transition: transform var(--transition-transform);
 }
 :host([interactive]) .card:hover {
   transform: translateY(-2px);
@@ -291,7 +294,10 @@ export class SigBadge extends SigElement {
 
 /* ---- <sig-progress-bar> ---------------------------------------------------- */
 
-/** Track + fill + caption — mirrors css/viz.css .sig-progress. */
+/** Track + fill + caption — mirrors css/viz.css .sig-progress. The
+ * fill paints FULL width and reveals through clip-path (4.2.0 Chunk 2:
+ * the width animation retired — layout never animates; only the
+ * composited clip transitions). */
 const PROGRESS_CSS = `
 :host { display: block; }
 .track {
@@ -303,8 +309,10 @@ const PROGRESS_CSS = `
 }
 .fill {
   height: 100%;
+  width: 100%;
   border-radius: inherit;
-  transition: width 0.3s ease-out;
+  clip-path: inset(0 0 0 0);
+  transition: clip-path 0.3s ease-out;
 }
 .caption {
   font-family: ${FONT_MONO};
@@ -319,8 +327,10 @@ ${REDUCED_MOTION}
 /**
  * `<sig-progress-bar>` — the track twin of `<ProgressBar>`. The host
  * carries the progressbar ARIA contract (role + valuenow recomputed on
- * every `value` change); the fill width animates with the
- * owner-mandated physics (width 0.3s ease-out).
+ * every `value` change); the fill reveals through the inline
+ * `clip-path: inset(0 <p>% 0 0)` and only the clip animates with the
+ * owner-mandated physics (clip-path 0.3s ease-out — the 4.2.0
+ * Chunk-2 retarget of the width glide).
  */
 export class SigProgressBar extends SigElement {
   static get observedAttributes(): string[] {
@@ -350,7 +360,7 @@ export class SigProgressBar extends SigElement {
     fill.className = "fill";
     const accent = this.getAttribute("accent-token");
     fill.style.background = `var(${accent ?? "--sig-cobalt"})`;
-    fill.style.width = `${this.#percent()}%`;
+    fill.style.clipPath = `inset(0 ${100 - this.#percent()}% 0 0)`;
     track.appendChild(fill);
 
     wrap.appendChild(track);

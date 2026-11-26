@@ -33,7 +33,7 @@ Shared, theme-independent tokens:
 - --color-on-cake: #1E1E2E (text/icon color on top of cake-colored surfaces)
 - --font-sans: 'Inter', system-ui, sans-serif
 - --radius-ui: 6px (minimalist corners)
-- --transition-standard: all 0.15s ease-out
+- --transition-standard: color 0.15s ease-out, border-color 0.15s ease-out, background-color 0.15s ease-out, outline-color 0.15s ease-out (4.2.0: the ENUMERATED INK CONTRACT — never `all`, layout never animates)
 - --transition-transform: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1)
 - --space-tight: 0.5rem / --space-standard: 1rem / --space-section: 1.5rem (the 8px grid)
 
@@ -1126,6 +1126,6 @@ The reference stage is the Motion Lab's Showcase 06 (Open-Meteo, zero-auth, `for
 - Typography: Inter everywhere via --font-sans — weight 400 for body text, 500 for buttons and interactive actions, 600 for headings.
 - The 8px grid is law: all padding and gaps use --space-tight (0.5rem), --space-standard (1rem), or --space-section (1.5rem); button padding is `var(--space-tight) var(--space-standard)`. Maximize negative space.
 - Separation is drawn with hairlines, never shadows: `border: 1px solid color-mix(in srgb, var(--text-muted) 20%, transparent)`. THE ELEVATION AMENDMENT (v2.6.0): the ONE sanctioned shadow home is the surface elevation — css/surface.css's `.sig-surface-card` rules, the three `[data-elevation="flat"|"raised"|"floating"]` tier blocks, and the `[data-accent]` chromatic glow. Everywhere else: zero drop shadows.
-- Animation physics are mechanical: colors and opacity move with --transition-standard (0.15s ease-out, snappy), transforms with --transition-transform (0.3s cubic-bezier(0.2, 0.8, 0.2, 1), smooth arrival). No bounce, no overshoot, no elastic easing.
+- Animation physics are mechanical: the ink quartet (color, border-color, background-color, outline-color) moves with --transition-standard (0.15s ease-out, snappy — the ENUMERATED INK CONTRACT; it used to be `all` and that era is over: layout never animates), transforms with --transition-transform (0.3s cubic-bezier(0.2, 0.8, 0.2, 1), smooth arrival). THE 4.2.0 MOTION LAYER: css/layers/motion-tokens.css is the dial (--sig-duration-fast/base/exit, --sig-stagger-step, --sig-ease-snap, --sig-ease-spring; one central reduced-motion mercy collapsing to 0.01ms — never 0ms, which would kill the transitionend lifecycle) and css/layers/motion-primitives.css is the system (.sig-motion-enter @starting-style entrances with allow-discrete exits, .sig-elevate/.sig-elevated shadow-on-::after elevation where opacity + scale move and the box-shadow NEVER does, .sig-stagger min()-capped waves). The JS escape hatch is `import { animateGPU, flip, spring, prefersReducedMotion } from "@carcolacha/signature-style/react"` (src/motion/gpuMotion.ts — transform/opacity/clip-path only, CSS.supports-validated easing, no fill:forwards, will-change transient and reset in both handlers). No bounce, no overshoot outside the two spring tokens, no elastic easing.
 - Respect `prefers-reduced-motion`: motion is a gift, not a requirement.
 - When I request a component, output the code using these semantic rules immediately.

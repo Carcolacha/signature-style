@@ -111,7 +111,8 @@
  *       whitelist (via the extended d gate).
  *   (v1) VIZ CSS (1.3.0): css/viz.css exists, builds the 8px-grid track
  *       (`height: 8px`), animates the fill with the owner-mandated
- *       physics (`width 0.3s ease-out`), respects prefers-reduced-motion,
+ *       physics (`clip-path 0.3s ease-out` — the 4.2.0 Chunk-2 retarget
+ *       of the retired width glide), respects prefers-reduced-motion,
  *       tracks on `var(--bg-surface)` (data-ink doctrine: track =
  *       surface, fill = chromatic), and contains ZERO hex literals and zero
  *       box-shadow (the StatRing has NO css at all — pure SVG attributes);
@@ -253,8 +254,17 @@ for (const [blockName, declarations] of [
 // The ban list below is the owner's frozen floor; each release that
 // legitimately re-homes a value re-pins the floor (the (b7) discipline).
 const RETIRED_HEXES = ["#A6E3A1", "#FFB7B2", "#E2F0CB"];
+/** css/ recurses — the layers/ motion files are doctrine surface too. */
+function cssFiles(relDir) {
+  const out = [];
+  for (const entry of readdirSync(resolve(root, relDir), { withFileTypes: true })) {
+    if (entry.isFile() && entry.name.endsWith(".css")) out.push(join(relDir, entry.name));
+    if (entry.isDirectory()) out.push(...cssFiles(join(relDir, entry.name)));
+  }
+  return out;
+}
 const scannedPaths = [
-  ...readdirSync(resolve(root, "css")).map((f) => join("css", f)),
+  ...cssFiles("css"),
   "tokens.json",
 ];
 for (const rel of scannedPaths) {
@@ -1026,7 +1036,8 @@ if (!existsSync(vizCssPath)) {
   const vizCss = readFileSync(vizCssPath, "utf8");
   const VIZ_REQUIREMENTS = [
     ["height: 8px", "the 8px-grid track height"],
-    ["width 0.3s ease-out", "the owner-mandated fill physics"],
+    ["clip-path 0.3s ease-out", "the owner-mandated fill physics (4.2.0 Chunk 2: the clip-path retarget — layout never animates)"],
+    ["clip-path: inset(0 0 0 0)", "the fill's full-reveal resting clip (the inline percent overrides it)"],
     ["prefers-reduced-motion", "the reduced-motion guard on the fill transition"],
     ["var(--bg-surface)", "the surface track (data-ink doctrine: track = surface, fill = chromatic)"],
   ];

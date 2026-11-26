@@ -181,6 +181,7 @@ export interface KineticSurfaceProps {
  * ```
  */
 export declare function KineticSurface({ accentToken, className, children, }: KineticSurfaceProps): import("react").JSX.Element;
+export { prefersReducedMotion, animateGPU, flip, spring, type GPUKeyframe, type GPUMotionOptions, } from "../src/motion/gpuMotion.js";
 export interface AuroraBorderCardProps {
     /**
      * The beam's chromatic cycle — --sig-* tokens, in order (default
