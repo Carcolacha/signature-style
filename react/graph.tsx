@@ -526,9 +526,18 @@ export function cubicBezierEdge(
   return `M ${parent.x} ${parent.y} C ${c1x} ${c1y} ${c2x} ${c2y} ${child.x} ${child.y}`;
 }
 
-/** The node ring's stroke: its chromatic token, or structural Flamingo fallback. */
+/**
+ * The node ring's stroke: its chromatic token, or structural Flamingo fallback.
+ * 4.2.1 SECURITY CLAMP — defense in depth behind the import validator:
+ * a categoryToken that is not a well-formed `--sig-*` name (an injected
+ * "--sig-x);} body{…" payload, a structural token, junk) can never
+ * reach a CSS value — the shape regex rejects any character a CSS
+ * value list would need and the stroke falls back to Flamingo.
+ */
+const SIG_TOKEN_SHAPE = /^--sig-[a-z0-9-]{1,40}$/;
+
 function strokeFor(node: GraphNode): string {
-  if (!node.categoryToken.startsWith("--sig-")) {
+  if (!SIG_TOKEN_SHAPE.test(node.categoryToken)) {
     return "var(--color-cake-primary)";
   }
   return `var(${node.categoryToken})`;

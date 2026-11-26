@@ -34,6 +34,17 @@
  *                   bezier fallback must byte-match the CSS token
  *                   (sg-motion-tokenparity).
  *
+ *   sg-sec-01/02    the 4.2.1 security surface (Chunk 3): no HTML
+ *                   injection sink (dangerouslySetInnerHTML, innerHTML/
+ *                   outerHTML assignment, insertAdjacentHTML) and no
+ *                   string-spawned code execution (eval, new Function,
+ *                   setTimeout/setInterval with a string body,
+ *                   document.write) anywhere in react/, wc/src/,
+ *                   playground/ sources, bin/ or demo/ — text reaches
+ *                   the DOM only through textContent / React text nodes.
+ *                   ZERO baseline sanctions: the surface is clean by
+ *                   construction and any hit is a hard fail.
+ *
  * Known, dated violations live in BASELINE_SANCTIONS (rule + file + line
  * ±3, a reason, and the chunk that sweeps them). Sanctioned-but-present
  * sites print as INFO, never failures; sanctions matching nothing print
@@ -97,7 +108,7 @@ const CURATED_SANCTIONS = [
   { rule: "sg-slop-09", file: "playground/components/PatternStudio.tsx", line: 87,
     reason: "PatternStudio SET_ORDER (SET 01 → 07) — the studio's frame taxonomy, swept in Chunk 4",
     added: BASELINE_ADDED, removedIn: "chunk-4" },
-  { rule: "sg-slop-09", file: "playground/App.tsx", line: 468,
+  { rule: "sg-slop-09", file: "playground/App.tsx", line: 480,
     reason: "App-level SET_ORDER mirror of the PatternStudio taxonomy — swept in Chunk 4",
     added: BASELINE_ADDED, removedIn: "chunk-4" },
   { rule: "sg-slop-09", file: "playground/components/MotionLab.tsx", line: 279,
@@ -153,13 +164,13 @@ const CURATED_SANCTIONS = [
     reason: "scaffolded callout template's status rail — swept when Chunk 4 re-voices the templates",
     added: BASELINE_ADDED, removedIn: "chunk-4" },
   // sg-slop-16 — "real" in shipped copy (Chunk 4 voice pass).
-  { rule: "sg-slop-16", file: "playground/App.tsx", line: 1754,
+  { rule: "sg-slop-16", file: "playground/App.tsx", line: 1766,
     reason: "benchmark ledger prose ('real traces seed the pairs') — factual claim about the demo data, Chunk 4 re-voices",
     added: BASELINE_ADDED, removedIn: "chunk-4" },
   { rule: "sg-slop-16", file: "bin/cli.mjs", line: 597,
     reason: "CLI next-steps copy ('real state: billing math') — Chunk 4 re-voices",
     added: BASELINE_ADDED, removedIn: "chunk-4" },
-  { rule: "sg-slop-16", file: "playground/App.tsx", line: 2624,
+  { rule: "sg-slop-16", file: "playground/App.tsx", line: 2636,
     reason: "hub copy ('contact with a real org chart') — Chunk 4 re-voices",
     added: BASELINE_ADDED, removedIn: "chunk-4" },
   // sg-motion — the wc shadow-DOM mirrors of the sanctioned physics.
@@ -185,7 +196,7 @@ const CURATED_SANCTIONS = [
     reason: "scaffolded SaaS-landing hero: rank badge above the callsign h1 — Chunk 4 template re-voice",
     added: BASELINE_ADDED, removedIn: "chunk-4" },
   // sg-slop-17 — a gate-verified claim + by-design mock data.
-  { rule: "sg-slop-17", file: "playground/App.tsx", line: 2021,
+  { rule: "sg-slop-17", file: "playground/App.tsx", line: 2033,
     reason: "gate-verified claim: the palette IS 100% official (gates (b)/(c) pin every hex) — not a made-up stat",
     added: BASELINE_ADDED, removedIn: null },
   { rule: "sg-slop-17", file: "bin/cli.mjs", line: 529,
@@ -273,6 +284,8 @@ const RULES = {
   "sg-motion-props": "non-composited animated properties (transition/@keyframes targets)",
   "sg-motion-mercy": "motion-bearing CSS without a reduced-motion story",
   "sg-motion-tokenparity": "gpuMotion.ts SPRING_BEZIER must byte-match css/layers/motion-tokens.css --sig-ease-spring",
+  "sg-sec-01": "HTML injection sink (dangerouslySetInnerHTML / innerHTML / outerHTML / insertAdjacentHTML)",
+  "sg-sec-02": "string-spawned code execution (eval / new Function / string setTimeout-setInterval / document.write)",
 };
 
 // ---- FILE MANIFEST -----------------------------------------------------------
@@ -947,6 +960,73 @@ function checkMotionMercy(src, file, report, tokensMercy) {
   }
 }
 
+// ---- RULES: sg-sec (the 4.2.1 security surface) ------------------------------
+
+/** HTML-injection sinks — sg-sec-01. Comment-stripped source in. */
+const SEC_INJECTION_PATTERNS = [
+  [/dangerouslySetInnerHTML/, "dangerouslySetInnerHTML prop"],
+  [/\.innerHTML\s*=/, "innerHTML assignment"],
+  [/\.outerHTML\s*=/, "outerHTML assignment"],
+  [/insertAdjacentHTML\s*\(/, "insertAdjacentHTML call"],
+];
+
+/** String-spawned code execution — sg-sec-02. Comment-stripped source in. */
+const SEC_EXECUTION_PATTERNS = [
+  [/\beval\s*\(/, "eval call"],
+  [/new\s+Function\b/, "new Function constructor"],
+  [/\bsetTimeout\s*\(\s*["'`]/, "setTimeout with a string body"],
+  [/\bsetInterval\s*\(\s*["'`]/, "setInterval with a string body"],
+  [/document\.write(?:ln)?\s*\(/, "document.write call"],
+];
+
+/**
+ * sg-sec-01 + sg-sec-02 over one comment-stripped source. Dynamic text
+ * must flow through textContent / React text nodes — anything else is
+ * a violation (zero baseline: this surface is clean by construction).
+ * @returns {void}
+ */
+function checkSecurity(src, starts, file, report) {
+  for (const [pattern, label] of SEC_INJECTION_PATTERNS) {
+    const match = src.match(pattern);
+    if (match !== null) report.add("sg-sec-01", file, lineOf(starts, match.index), label);
+  }
+  for (const [pattern, label] of SEC_EXECUTION_PATTERNS) {
+    const match = src.match(pattern);
+    if (match !== null) report.add("sg-sec-02", file, lineOf(starts, match.index), label);
+  }
+}
+
+/**
+ * THE SECURITY-SURFACE PASS: sg-sec-01/02 over EVERY source file the
+ * doctrine governs — react/, wc/src/, the playground TYPESCRIPT sources
+ * (.ts/.tsx — deliberately NOT the playground .mjs gates, which are
+ * machinery that may legitimately quote the patterns), bin/ and demo/.
+ * @param {string} root repo root
+ * @param {Report} report the shared collector
+ * @returns {void}
+ */
+function auditSecuritySurface(rootDir, report) {
+  const files = [];
+  for (const dir of ["react", "wc/src", "playground", "bin"]) {
+    files.push(
+      ...walk(resolve(rootDir, dir), new Set([".ts", ".tsx", ".mjs"]), [])
+        .filter((path) => !/(^|\/|\\)(verify-|regen-)[\w.-]+\.mjs$/.test(path)),
+    );
+  }
+  const demoHtml = resolve(rootDir, "demo", "index.html");
+  if (statSyncSafe(demoHtml)) files.push(demoHtml);
+  const seen = new Set();
+  for (const path of files) {
+    if (seen.has(path)) continue;
+    seen.add(path);
+    const ext = extname(path);
+    const kind = ext === ".html" ? "html" : ext === ".mjs" ? "mjs" : ext === ".tsx" ? "tsx" : "ts";
+    const src = stripComments(readFileSync(path, "utf8"), kind);
+    const starts = lineIndex(src);
+    checkSecurity(src, starts, relative(rootDir, path).replaceAll("\\", "/"), report);
+  }
+}
+
 // ---- ORCHESTRATION -----------------------------------------------------------
 
 /**
@@ -1008,6 +1088,9 @@ export function runStyleGuard(rootDir = REPO_ROOT) {
   const tokensSrc = stripComments(readFileSync(resolve(rootDir, "css", "tokens.css"), "utf8"), "css");
   const tokensMercy = /prefers-reduced-motion/.test(tokensSrc);
   for (const entry of manifest) auditFile(entry, report, tokensMercy);
+
+  // ---- the security surface (sg-sec-01/02, Chunk 3) ----
+  auditSecuritySurface(rootDir, report);
 
   // ---- sg-motion-tokenparity: the JS spring fallback IS the CSS token ----
   // gpuMotion.ts hardcodes the bezier fallback for --sig-ease-spring so

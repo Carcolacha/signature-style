@@ -34,6 +34,24 @@ import {
 } from "./theme-utils.js";
 import type { SigPrefs, SigGraphLayout, SigRadiusName, SigThemeName } from "./theme-utils.js";
 import type { WorkspaceRepository } from "./workspace-repository.js";
+// 4.2.1 SECURITY: the shared pollution walk guards the prefs hydration.
+import { hasUnsafeKeys, isRecord } from "../shared/schema.js";
+
+/** The prefs axes' enum sets (theme-utils' unions, runtime form). */
+const THEME_NAMES: ReadonlySet<string> = new Set(["mocha", "oled", "daylight"]);
+const RADIUS_NAMES: ReadonlySet<string> = new Set(["standard", "sharp"]);
+const LAYOUT_NAMES: ReadonlySet<string> = new Set(["free", "tree", "radial"]);
+
+/**
+ * 4.2.1 — the prefs hydration guard: a tampered sig.workspace.v3.prefs
+ * key falls back to the seed unless every axis carries a REAL enum
+ * value (the legacy per-axis keys keep their fallbacks below).
+ */
+function isPrefsShape(value: unknown): boolean {
+  if (hasUnsafeKeys(value) || !isRecord(value)) return false;
+  if (!THEME_NAMES.has(String(value.theme)) || !RADIUS_NAMES.has(String(value.radius))) return false;
+  return value.graphLayout === undefined || LAYOUT_NAMES.has(String(value.graphLayout));
+}
 
 /** True when the key has a stored value (quota/private mode → absent). */
 function readStored<T>(key: string): T | null {
@@ -47,14 +65,17 @@ function readStored<T>(key: string): T | null {
 
 /** The one-time legacy adoption: per-axis picks → the merged prefs seed. */
 function legacyPrefsSeed(fallback: SigPrefs): { seed: SigPrefs; picked: boolean } {
-  const stored = readStored<Partial<SigPrefs>>(PREFS_STORAGE_KEY);
-  if (stored !== null) {
+  // 4.2.1: the stored axes hydrate only through the enum guards — a
+  // tampered axis value falls back to the default, never applies.
+  const stored = readStored<Record<string, unknown>>(PREFS_STORAGE_KEY);
+  if (stored !== null && isRecord(stored) && !hasUnsafeKeys(stored)) {
+    const theme = THEME_NAMES.has(String(stored.theme)) ? (stored.theme as SigThemeName) : fallback.theme;
+    const radius = RADIUS_NAMES.has(String(stored.radius)) ? (stored.radius as SigRadiusName) : fallback.radius;
+    const graphLayout = LAYOUT_NAMES.has(String(stored.graphLayout))
+      ? (stored.graphLayout as SigGraphLayout)
+      : fallback.graphLayout;
     return {
-      seed: {
-        theme: stored.theme ?? fallback.theme,
-        radius: stored.radius ?? fallback.radius,
-        graphLayout: stored.graphLayout ?? fallback.graphLayout,
-      },
+      seed: { theme, radius, ...(graphLayout !== undefined ? { graphLayout } : {}) },
       picked: true,
     };
   }
@@ -100,10 +121,11 @@ export function useSigTheme(repo?: WorkspaceRepository): UseSigTheme {
   // THE MERGED PREFS (3.6.0) — one object, one key, one writer. With a
   // WorkspaceRepository injected, every pick ALSO rides repo.savePrefs
   // (the async leg of the FastAPI rehearsal — errors toast).
-  const [prefs, setPrefs] = usePersistentState<SigPrefs>(PREFS_STORAGE_KEY, {
-    theme: "mocha",
-    radius: "standard",
-  });
+  const [prefs, setPrefs] = usePersistentState<SigPrefs>(
+    PREFS_STORAGE_KEY,
+    { theme: "mocha", radius: "standard" },
+    isPrefsShape,
+  );
   // The pick flag: a persisted prefs object (or an adopted legacy axis
   // pick) re-applies on load; otherwise the attributes stay ABSENT.
   const initial = useRef(legacyPrefsSeed({ theme: "mocha", radius: "standard" }));

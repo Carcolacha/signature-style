@@ -23,8 +23,12 @@
  * release, bump the prefix (sig.workspace.v4.*) and migrate by reading
  * the old key once; never store new shapes under an old prefix.
  *
- * Safety posture (all THREE failure modes handled):
+ * Safety posture (all FOUR failure modes handled):
  *   - corrupt JSON   → try/catch on parse, fall back to the seed;
+ *   - VALID JSON, wrong shape → the optional `validate` guard rejects,
+ *     fall back to the seed (4.2.1 hardening: a tampered key can hold
+ *     syntactically-valid JSON that is not the contract — hydration
+ *     runs it through the same validator machinery the imports use);
  *   - quota/private  → try/catch on write, in-memory state keeps working;
  *   - missing key    → the fallback IS the first state.
  */
@@ -40,21 +44,31 @@ const PERSIST_DEBOUNCE_MS = 300;
  * `reset()` cancels the pending write and removes the key at once).
  *
  * Lazy init reads + parses the stored JSON inside try/catch (corrupt →
- * fallback) — SYNCHRONOUS, unchanged. The setter accepts a value OR an
- * updater (the useState signature) and SCHEDULES the JSON.stringify
- * write on the trailing timer (quota / private-mode safe — the write
- * failure never breaks the UI state). `reset()` removes the key and
- * restores the fallback.
+ * fallback) — SYNCHRONOUS, unchanged. 4.2.1: the optional `validate`
+ * guard runs on the PARSED value (a tampered-but-valid-JSON key falls
+ * back to the seed exactly like a parse failure — hostile hydration
+ * never reaches state). The setter accepts a value OR an updater (the
+ * useState signature) and SCHEDULES the JSON.stringify write on the
+ * trailing timer (quota / private-mode safe — the write failure never
+ * breaks the UI state). `reset()` removes the key and restores the
+ * fallback.
  */
 export function usePersistentState<T>(
   key: string,
   fallback: T,
+  validate?: (value: unknown) => boolean,
 ): [T, (value: T | ((previous: T) => T)) => void, () => void] {
   const [state, setState] = useState<T>(() => {
     try {
       const raw = window.localStorage.getItem(key);
       if (raw === null) return fallback;
-      return JSON.parse(raw) as T;
+      const parsed: unknown = JSON.parse(raw);
+      if (validate !== undefined && !validate(parsed)) {
+        // Valid JSON, hostile/wrong shape — the seed wins (the same
+        // path as a parse failure; never hydrate junk).
+        return fallback;
+      }
+      return parsed as T;
     } catch {
       // Corrupt JSON (or storage unavailable) — the seed wins.
       return fallback;

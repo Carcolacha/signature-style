@@ -34,6 +34,17 @@
  * server round-trip and nothing else moves.
  */
 import type { GraphEdge, GraphNode, TimelineItem } from "@carcolacha/signature-style/react";
+// 4.2.1 SECURITY: the read path validates through the shared exhaustive
+// guards — mirroring the write path's validation (a tampered
+// sig.workspace.v3.* key reads as null → the seed, never junk).
+import {
+  hasUnsafeKeys,
+  isRecord,
+  isSnapshotGraphNode,
+  isSnapshotLegacyLink,
+  isSnapshotLink,
+  isSnapshotTimelineItem,
+} from "../shared/schema.js";
 import type { SigPrefs } from "./theme-utils.js";
 
 /** The versioned storage keys — the sig.workspace.v3 contract. */
@@ -83,6 +94,31 @@ function isValidGraph(nodes: GraphNode[]): boolean {
   );
 }
 
+/* -- 4.2.1 READ-PATH GUARDS (shared exhaustive validators, mirrored on
+   the repository's reads — the write path validates the same shapes). */
+function isGraphArrayRead(value: unknown): boolean {
+  return !hasUnsafeKeys(value) && Array.isArray(value) && value.every(isSnapshotGraphNode);
+}
+
+function isTimelineArrayRead(value: unknown): boolean {
+  return !hasUnsafeKeys(value) && Array.isArray(value) && value.every(isSnapshotTimelineItem);
+}
+
+function isLinksArrayRead(value: unknown): boolean {
+  return (
+    !hasUnsafeKeys(value) &&
+    Array.isArray(value) &&
+    value.every((item) => isSnapshotLink(item) || isSnapshotLegacyLink(item))
+  );
+}
+
+/** Prefs: a plain record with no pollution keys (the typed fields are
+    the theme customizer's contract — the SigPrefs cast stays scoped to
+    that shape, the guard here rejects junk envelopes). */
+function isPrefsRecord(value: unknown): boolean {
+  return !hasUnsafeKeys(value) && isRecord(value);
+}
+
 export interface RepositoryOptions {
   /** The simulated write latency in ms. Default 0 (instant). */
   latencyMs?: number;
@@ -97,10 +133,18 @@ export function createLocalStorageRepository(
 ): WorkspaceRepository {
   const latency = options.latencyMs ?? 0;
 
-  function readJson<T>(key: string): T | null {
+  /**
+   * The validated read leg (4.2.1): parse + guard through the shared
+   * exhaustive validators — a tampered-but-valid-JSON key reads as
+   * null (the seed path), mirroring the write path's rejection.
+   */
+  function readJson<T>(key: string, validate?: (value: unknown) => boolean): T | null {
     try {
       const raw = window.localStorage.getItem(key);
-      return raw === null ? null : (JSON.parse(raw) as T);
+      if (raw === null) return null;
+      const parsed: unknown = JSON.parse(raw);
+      if (validate !== undefined && !validate(parsed)) return null;
+      return parsed as T;
     } catch {
       return null;
     }
@@ -132,16 +176,18 @@ export function createLocalStorageRepository(
   return {
     latency,
     getGraph(): GraphNode[] {
-      return readJson<GraphNode[]>(KEYS.graph) ?? [];
+      return readJson<GraphNode[]>(KEYS.graph, isGraphArrayRead) ?? [];
     },
     getTimeline(): TimelineItem[] {
-      return readJson<TimelineItem[]>(KEYS.timeline) ?? [];
+      return readJson<TimelineItem[]>(KEYS.timeline, isTimelineArrayRead) ?? [];
     },
     getPrefs(): SigPrefs | null {
-      return readJson<SigPrefs>(KEYS.prefs);
+      return readJson<SigPrefs>(KEYS.prefs, isPrefsRecord);
     },
     getLinks(): GraphEdge[] {
-      return readJson<GraphEdge[]>(KEYS.links) ?? [];
+      // Legacy { from, to } entries read through (the normalized view
+      // migrates them); current GraphEdge records pass verbatim.
+      return readJson<GraphEdge[]>(KEYS.links, isLinksArrayRead) ?? [];
     },
     saveGraph(nodes: GraphNode[]): Promise<void> {
       return writeJson(KEYS.graph, nodes, () => isValidGraph(nodes));

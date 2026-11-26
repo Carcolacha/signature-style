@@ -18,6 +18,14 @@
  * prefix and the download filename ride with it.
  */
 import type { GraphNode, TimelineItem } from "@carcolacha/signature-style/react";
+// 4.2.1 SECURITY: the persisted mirror reads through the shared
+// exhaustive guards — invalid entries drop (an export never re-exports
+// junk), and a pollution key in a stored array section rejects it whole.
+import {
+  hasUnsafeKeys,
+  isSnapshotGraphNode,
+  isSnapshotTimelineItem,
+} from "../shared/schema.js";
 
 /** The payload's shape prefix — matches the sig.workspace.v3.* storage keys. */
 export const WORKSPACE_SNAPSHOT_VERSION = "sig.workspace.v3";
@@ -65,31 +73,41 @@ export function readStoredWorkspace(): {
   timeline: TimelineItem[];
   links: Array<{ id: string; fromId: string; toId: string }>;
 } {
-  const readArray = (key: string): unknown[] => {
+  const readArray = (key: string, isItem: (value: unknown) => boolean): unknown[] => {
     try {
       const raw = window.localStorage.getItem(key);
       if (raw === null) return [];
       const parsed: unknown = JSON.parse(raw);
-      return Array.isArray(parsed) ? parsed : [];
+      if (!Array.isArray(parsed) || hasUnsafeKeys(parsed)) return [];
+      // 4.2.1: per-item drop — a stored hostile/malformed entry never
+      // reaches the export payload.
+      return parsed.filter(isItem);
     } catch {
       return [];
     }
   };
+  // 4.2.1: the id strings are bounded (the shared validators cap ids at
+  // 128 — the legacy migration keeps the same discipline).
+  const isBoundedId = (value: unknown): value is string =>
+    typeof value === "string" && value.length > 0 && value.length <= 128;
   const normalizeEdge = (raw: unknown): { id: string; fromId: string; toId: string } | null => {
     if (typeof raw !== "object" || raw === null) return null;
     const edge = raw as { id?: unknown; fromId?: unknown; toId?: unknown; from?: unknown; to?: unknown };
-    if (typeof edge.id === "string" && typeof edge.fromId === "string" && typeof edge.toId === "string") {
+    if (isBoundedId(edge.id) && isBoundedId(edge.fromId) && isBoundedId(edge.toId)) {
       return { id: edge.id, fromId: edge.fromId, toId: edge.toId };
     }
-    if (typeof edge.from === "string" && typeof edge.to === "string") {
+    if (isBoundedId(edge.from) && isBoundedId(edge.to)) {
       return { id: `legacy:${edge.from}:${edge.to}`, fromId: edge.from, toId: edge.to };
     }
     return null;
   };
   return {
-    graph: readArray("sig.workspace.v3.graph") as GraphNode[],
-    timeline: readArray("sig.workspace.v3.timeline") as TimelineItem[],
-    links: readArray("sig.workspace.v3.links")
+    graph: readArray("sig.workspace.v3.graph", isSnapshotGraphNode) as GraphNode[],
+    timeline: readArray("sig.workspace.v3.timeline", isSnapshotTimelineItem) as TimelineItem[],
+    links: readArray(
+      "sig.workspace.v3.links",
+      (value) => typeof value === "object" && value !== null,
+    )
       .map(normalizeEdge)
       .filter((edge): edge is { id: string; fromId: string; toId: string } => edge !== null),
   };

@@ -72,6 +72,18 @@ import type {
 } from "@carcolacha/signature-style/react";
 import { AnimatedGraphEdge } from "./GraphEdgeDraw.js";
 import { AnimatedGraphNode } from "./GraphNodeSpring.js";
+// 4.2.1 SECURITY: the chromatic allowlist clamp — a chip's border token
+// can only ever be a real --sig-* name, whatever flowed in upstream.
+import { isSigCategoryToken } from "../../shared/schema.js";
+
+/**
+ * The token clamp — a spawn/ghost chip NEVER paints a `var()` value the
+ * import validator did not clear (defense in depth at the last hop;
+ * the strokeFor clamp in react/graph.tsx is the canvas-side twin).
+ */
+function clampToken(token: string): string {
+  return isSigCategoryToken(token) ? token : "--sig-cobalt";
+}
 
 /** The canvas viewBox constants (react/graph.tsx — 640×320, r 34). */
 const VIEW_WIDTH = 640;
@@ -245,7 +257,7 @@ export function GraphMotionLayer({
             x: position.x,
             y: position.y,
             label: node.label,
-            token: node.categoryToken,
+            token: clampToken(node.categoryToken),
             spawnIndex: addedNodes.indexOf(node),
           }];
         });
@@ -288,7 +300,7 @@ export function GraphMotionLayer({
             x: position.x,
             y: position.y,
             label: node.label,
-            token: node.categoryToken,
+            token: clampToken(node.categoryToken),
             leaving: false,
           }];
         });

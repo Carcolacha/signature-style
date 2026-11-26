@@ -1,5 +1,18 @@
 <!doctype html>
 <html lang="en">
+  <!--
+    4.2.1 CSP NOTE: the Content-Security-Policy meta is INJECTED AT BUILD
+    TIME ONLY (playground/vite.config.ts, the sig-csp-meta plugin,
+    apply: "build"). Dev mode (`npm run playground`) is the DOCUMENTED
+    EXEMPTION — vite's HMR streams inline scripts/styles that a strict
+    policy would block. The policy itself lives in the plugin (one
+    source, commented there): default-src 'self', script-src 'self',
+    style-src 'self' 'unsafe-inline' fonts.googleapis.com (the
+    'unsafe-inline' is the ThemeProvider's runtime <style> re-injection —
+    CSSOM writes never needed it), font-src fonts.gstatic.com,
+    img-src 'self' data:, connect-src 'self' (zero runtime fetches),
+    object-src 'none', base-uri 'self', frame-src 'none'.
+  -->
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />

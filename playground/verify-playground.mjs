@@ -1625,6 +1625,12 @@ const AUTHORIZED_330 = new Set([
   "bin/cli.mjs", // help text + summary strings teach @carcolacha
   "bin/templates.mjs", // the generated-file headers teach @carcolacha
   "scripts/regen-cli-templates.mjs", // the generator's CLI header half
+  // 4.2.0 — CHUNK 3: THE SECURITY HARDENING PASS (the exhaustive import
+  // validation + the sec rules + the CSP; the shared/ + playground/
+  // deltas ride OUTSIDE the locked prefixes):
+  "react/graph.tsx", // the strokeFor consumer clamp (defense in depth)
+  // (SYSTEM_PROMPT.md + scripts/verify-style-guard.mjs are already
+  // authorized above — the Chunk-3 deltas land on the same entries.)
 ]);
 let b7Changed = [];
 try {
@@ -1640,10 +1646,12 @@ try {
   failures.push(`(b7) could not diff against v4.2.0 — ${(error instanceof Error ? error.message : String(error)).split("\n")[0]}`);
 }
 for (const file of b7Changed) {
-  // scripts/goldens/ is the golden-master base (prefix exemption).
-  if (!AUTHORIZED_330.has(file) && !file.startsWith("scripts/goldens/")) {
+  // scripts/goldens/ is the golden-master base (prefix exemption);
+  // scripts/fixtures/ joins it in Chunk 3 (the hostile fixture is gate
+  // machinery, the same precedent).
+  if (!AUTHORIZED_330.has(file) && !file.startsWith("scripts/goldens/") && !file.startsWith("scripts/fixtures/")) {
     failures.push(
-      `(b7) SAFETY: ${file} changed since v4.2.0 — outside the owner-authorized Chunk-2 set (the motion-treaty sweep: the enumerated ink retarget, the motion layer, the gpuMotion hatch)`,
+      `(b7) SAFETY: ${file} changed since v4.2.0 — outside the owner-authorized Chunk-2+3 set (the motion-treaty sweep + the security hardening pass)`,
     );
   }
 }
@@ -1667,7 +1675,7 @@ const SCRIPTS_330_ALLOWED = new Set([
   "scripts/verify-standalone.mjs", // 4.0.1: the purity retarget (README zero-allowlist, docs/MIGRATION.md sanctioned)
   "scripts/verify-style-guard.mjs", // 4.2.0: the anti-slop + motion-treaty guard (Chunk 2 prunes the ledger + evolves the ink semantics)
 ]);
-if (b7Changed.some((f) => f.startsWith("scripts/") && !SCRIPTS_330_ALLOWED.has(f) && !f.startsWith("scripts/goldens/"))) {
+if (b7Changed.some((f) => f.startsWith("scripts/") && !SCRIPTS_330_ALLOWED.has(f) && !f.startsWith("scripts/goldens/") && !f.startsWith("scripts/fixtures/"))) {
   failures.push("(b7) SAFETY: scripts/ beyond the authorized gates + the certification scripts is LOCKED (this chunk grows only the enumerated gates)");
 }
 if (b7Changed.some((f) => f.startsWith("tools/mcp-viz/node_modules/"))) {
@@ -1894,7 +1902,7 @@ try {
     .filter((line) => line !== "" && !AUTHORIZED_330.has(line) && !line.startsWith("scripts/goldens/"));
   if (v2SafetyDiff.length > 0) {
     failures.push(
-      `(n-hub4) SAFETY: files changed since v4.2.0 beyond the Chunk-2 authorization — ${v2SafetyDiff.join(", ")} (deltas must be in the enumerated release set)`,
+      `(n-hub4) SAFETY: files changed since v4.2.0 beyond the Chunk-2+3 authorization — ${v2SafetyDiff.join(", ")} (deltas must be in the enumerated release set)`,
     );
   }
 } catch (error) {
@@ -2590,7 +2598,8 @@ const SM3_REQUIREMENTS = [
   ["signature-workspace.json", "the codex shows the snapshot filename"],
   ["URL.createObjectURL", "the codex shows the export dance"],
   ["URL.revokeObjectURL", "the codex shows the revoke"],
-  ["Array.isArray(data.graph)", "the codex shows the import shape gate"],
+  ["hasUnsafeKeys(parsed)", "the codex shows the pollution walk (4.2.1)"],
+  ["sanitizeWorkspaceSnapshot(parsed)", "the codex shows the exhaustive sanitizer (4.2.1)"],
   ["Excalidraw", "the codex credits the pattern"],
 ];
 for (const [needle, label] of SM3_REQUIREMENTS) {
@@ -4713,8 +4722,8 @@ const PS_APP_REQUIREMENTS = [
   ["URL.createObjectURL", "the download dance, step 1"],
   ["URL.revokeObjectURL", "the download dance, step 3 — revoke immediately"],
   ["FileReader", "the import's reader"],
-  ["Array.isArray(data.graph)", "the import's graph shape gate"],
-  ["Array.isArray(data.timeline)", "the import's timeline shape gate"],
+  ["hasUnsafeKeys(parsed)", "the import's pollution walk (4.2.1 — __proto__/constructor/prototype reject whole)"],
+  ["sanitizeWorkspaceSnapshot(parsed)", "the import's exhaustive sanitizer (4.2.1 — the shared wire contract)"],
   ['toast("error", "Invalid snapshot structure")', "the invalid-snapshot refusal"],
   ['toast("error", "Local state reset")', "the reset toast (peach attention strip — ToastStatus is success|error, the documented mapping)"],
   ['leftIcon="Download"', "the Export button icon (live-map-probed)"],
@@ -5799,7 +5808,8 @@ if (!existsSync(llmsFullPath)) {
   } else {
     const hookSrc = readFileSync(hookPath, "utf8");
     const CUS_HOOK = [
-      ['usePersistentState<SigPrefs>(PREFS_STORAGE_KEY, {', "3.6.0: the MERGED prefs state (one object, one key)"],
+      ['usePersistentState<SigPrefs>(', "3.6.0: the MERGED prefs state (one object, one key)"],
+      ["isPrefsShape,", "4.2.1: the prefs hydration guard (a tampered key falls back to the seed)"],
       ['theme: "mocha"', "the merged prefs default theme"],
       ['radius: "standard"', "the merged prefs default radius"],
       ["PREFS_STORAGE_KEY", "the sig.workspace.v3.prefs key"],
@@ -6207,6 +6217,129 @@ if (!existsSync(registryPath) || !existsSync(sourcesPath)) {
 }
 
 // ---- verdict ----------------------------------------------------------------------
+// ---- (sch-import) THE 4.2.1 SECURITY IMPORT GATE -----------------------------
+// The snapshot import validates through the shared exhaustive guards:
+// the shallow ish pair is RETIRED, the hostile fixture is rejected
+// end-to-end (a node-side unit against shared/schema.ts via the native
+// type-stripping import — zero deps), the categoryToken allowlist stays
+// in lockstep with tokens.json sigPalette, the strokeFor consumer
+// clamps, the read paths validate, and the CSP rides the production
+// build (dev mode is the documented exemption).
+{
+  const appSrc421 = readFileSync(resolve(root, "playground", "App.tsx"), "utf8");
+  const graphSrc421 = readFileSync(resolve(root, "react", "graph.tsx"), "utf8");
+  const persistenceSrc421 = readFileSync(resolve(root, "playground", "persistence.ts"), "utf8");
+  const repositorySrc421 = readFileSync(resolve(root, "playground", "workspace-repository.ts"), "utf8");
+  const viteConfigSrc = readFileSync(resolve(root, "playground", "vite.config.ts"), "utf8");
+  const indexHtmlSrc = readFileSync(resolve(root, "playground", "index.html"), "utf8");
+  const schemaSrc421 = readFileSync(resolve(root, "shared", "schema.ts"), "utf8");
+
+  const schCheck = (ok, label, detail) => {
+    if (!ok) failures.push(`(sch-import) ${label}${detail !== undefined ? ` — ${detail}` : ""}`);
+  };
+
+  // (1) THE SHALLOW PAIR IS GONE — zero references in the app CODE
+  //     (comments are stripped first: the retirement is DOCUMENTED in
+  //     prose, the ban is on code references).
+  const appCode421 = appSrc421.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+  schCheck(!appCode421.includes("isGraphNodeish"), "the shallow isGraphNodeish is retired from App.tsx code");
+  schCheck(!appCode421.includes("isTimelineItemish"), "the shallow isTimelineItemish is retired from App.tsx code");
+
+  // (2) the shared guards are imported; the import runs the sanitizer
+  //     AFTER the pollution walk.
+  schCheck(appSrc421.includes('from "../shared/schema.js"'), "App.tsx imports the shared guards from ../shared/schema.js");
+  schCheck(appSrc421.includes("sanitizeWorkspaceSnapshot"), "the import path runs the shared sanitizer");
+  schCheck(appSrc421.includes("hasUnsafeKeys(parsed)"), "the import walks __proto__/constructor/prototype keys before hydration");
+
+  // (3) the read paths validate — persistence + the repository mirror.
+  schCheck(persistenceSrc421.includes("validate?: (value: unknown) => boolean"), "usePersistentState carries the optional validate guard");
+  schCheck(repositorySrc421.includes("readJson<T>(key: string, validate?"), "the repository readJson validates on read");
+
+  // (4) strokeFor clamps at the consumer (defense in depth).
+  schCheck(
+    graphSrc421.includes("SIG_TOKEN_SHAPE") && graphSrc421.includes("var(--color-cake-primary)"),
+    "react/graph.tsx strokeFor clamps non --sig-* tokens to the Flamingo fallback",
+  );
+
+  // (5) THE HOSTILE FIXTURE — the acceptance unit runs the real
+  //     validator against scripts/fixtures/hostile-workspace.json.
+  try {
+    const schema = await import(resolve(root, "shared", "schema.ts"));
+    const hostile = JSON.parse(readFileSync(resolve(root, "scripts", "fixtures", "hostile-workspace.json"), "utf8"));
+
+    // (5a) the pollution walk rejects the file WHOLE (the App path).
+    schCheck(schema.hasUnsafeKeys(hostile) === true, "the hostile fixture carries a pollution key (hasUnsafeKeys fires)");
+
+    // (5b) without the pollution key, the sanitizer still drops every
+    //     hostile ITEM and keeps exactly the legit ones.
+    const clean = JSON.parse(readFileSync(resolve(root, "scripts", "fixtures", "hostile-workspace.json"), "utf8"));
+    delete clean["__proto__"];
+    const parsed = schema.sanitizeWorkspaceSnapshot(clean);
+    schCheck(parsed.status === "ok", "the de-polluted fixture parses");
+    if (parsed.status === "ok") {
+      schCheck(parsed.graph.length === 1 && parsed.graph[0]?.id === "ok-1", "exactly the legit node survives", `kept: ${parsed.graph.map((n) => n.id).join(",") || "none"}`);
+      schCheck(parsed.droppedGraph === 3, "the three hostile nodes drop (CSS-inject token / structural token / hostile tags)", `dropped ${parsed.droppedGraph}`);
+      schCheck(parsed.timeline.length === 1 && parsed.timeline[0]?.id === "tm-ok", "exactly the legit milestone survives");
+      schCheck(parsed.droppedTimeline === 1, "the hostile milestone drops");
+      schCheck(parsed.links.length === 1 && parsed.links[0]?.id === "ok-link", "the numeric-id links drop (current + legacy shapes)", `kept: ${parsed.links.map((l) => l.id).join(",") || "none"}`);
+      schCheck(parsed.droppedLinks === 2, "both hostile links drop");
+      schCheck(parsed.graph[0]?.categoryToken === "--sig-lavender", "the surviving node's token is a real allowlisted token");
+    }
+
+    // (5c) the wrong version string rejects the envelope WHOLE.
+    const wrongVersion = schema.sanitizeWorkspaceSnapshot({ ...clean, version: "sig.workspace.v2" });
+    schCheck(wrongVersion.status === "invalid", "a wrong version string rejects the whole payload", wrongVersion.status === "invalid" ? wrongVersion.reason : "accepted");
+
+    // (5d) the 5000-item DoS cap rejects.
+    const flooded = schema.sanitizeWorkspaceSnapshot({
+      ...clean,
+      graph: Array.from({ length: 6000 }, (_, i) => ({ id: `n${i}`, label: "bloat", categoryToken: "--sig-lavender" })),
+    });
+    schCheck(flooded.status === "invalid", "a 6000-node payload rejects at the item cap");
+
+    // (5e) the token guard: real token passes; injection + structural fail.
+    schCheck(schema.isSigCategoryToken("--sig-lavender") === true, "isSigCategoryToken accepts a real chromatic token");
+    schCheck(schema.isSigCategoryToken("--sig-x);} body{background:red") === false, "isSigCategoryToken rejects the CSS-injection payload");
+    schCheck(schema.isSigCategoryToken("--text-main") === false, "isSigCategoryToken rejects structural tokens");
+
+    // (5f) the node guard rejects the hostile-tag payload.
+    schCheck(
+      schema.isSnapshotGraphNode({ id: "x", label: "y", categoryToken: "--sig-cyan", tags: ["<img src=x onerror=alert(1)>"] }) === false,
+      "isSnapshotGraphNode rejects the <img onerror> tag payload",
+    );
+
+    // (5g) ALLOWLIST PARITY — the schema allowlist mirrors tokens.json
+    //     sigPalette EXACTLY (the 26-name family, (b7)-frozen).
+    const manifest = JSON.parse(readFileSync(resolve(root, "tokens.json"), "utf8"));
+    const paletteNames = Object.keys(manifest.sigPalette?.tokens ?? {});
+    schCheck(
+      JSON.stringify([...schema.SIG_TOKEN_ALLOWLIST].sort()) === JSON.stringify([...paletteNames].sort()),
+      "the schema allowlist mirrors tokens.json sigPalette exactly",
+      `schema ${schema.SIG_TOKEN_ALLOWLIST.length} vs palette ${paletteNames.length}`,
+    );
+  } catch (error) {
+    failures.push(`(sch-import) the hostile-fixture unit failed to run — ${(error instanceof Error ? error.message : String(error))} (node ${process.version} must strip types natively)`);
+  }
+
+  // (6) THE CSP BASELINE — build-only injection, documented dev exemption.
+  schCheck(viteConfigSrc.includes("sig-csp-meta"), "vite.config.ts carries the sig-csp-meta plugin");
+  schCheck(viteConfigSrc.includes('apply: "build"'), "the CSP meta is BUILD-ONLY (dev mode stays HMR-friendly)");
+  schCheck(viteConfigSrc.includes("connect-src 'self'"), "the policy pins connect-src (the playground makes zero runtime fetches)");
+  schCheck(indexHtmlSrc.includes("INJECTED AT BUILD"), "index.html documents the build-only CSP injection");
+
+  //     When the built artifact exists, the meta MUST be in it.
+  const builtHtml = resolve(root, "playground", "dist", "index.html");
+  if (existsSync(builtHtml)) {
+    const built = readFileSync(builtHtml, "utf8");
+    schCheck(built.includes("Content-Security-Policy"), "the BUILT index.html carries the CSP meta");
+    schCheck(!built.includes("isGraphNodeish"), "the built bundle carries no shallow-guard references");
+  }
+
+  // (7) the schema module itself stays import-clean (no accidental
+  //     react/package imports — the zero-dependency doctrine).
+  schCheck(!/from\s+["']@?/.test(schemaSrc421.replace(/\/\*[\s\S]*?\*\//g, "")), "shared/schema.ts stays zero-import (framework-neutral)");
+}
+
 if (failures.length > 0) {
   console.error("FAIL");
   for (const failure of failures) console.error(`  - ${failure}`);

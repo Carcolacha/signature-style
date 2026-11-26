@@ -1,0 +1,49 @@
+{
+  "version": "sig.workspace.v3",
+  "graph": [
+    {
+      "id": "evil-1",
+      "label": "CSS Inject",
+      "categoryToken": "--sig-x);} body{background:red",
+      "tags": ["<img src=x onerror=alert(1)>"]
+    },
+    {
+      "id": "evil-2",
+      "label": "Structural Token",
+      "categoryToken": "--text-main"
+    },
+    {
+      "id": "ok-1",
+      "label": "Legit Node",
+      "categoryToken": "--sig-lavender"
+    },
+    {
+      "id": "evil-3",
+      "label": "Polluted Tag Payload",
+      "categoryToken": "--sig-cyan",
+      "tags": ["__proto__", "ok-tag", 42]
+    }
+  ],
+  "timeline": [
+    {
+      "id": "tm-evil",
+      "date": "January 2027",
+      "title": "Inject",
+      "category": "--sig-x);} body{color:red",
+      "categoryLabel": "Evil"
+    },
+    {
+      "id": "tm-ok",
+      "date": "February 2027",
+      "title": "Legit Milestone",
+      "category": "--sig-mauve-bright",
+      "categoryLabel": "Infra"
+    }
+  ],
+  "links": [
+    { "id": 42, "fromId": "kg-root", "toId": "ok-1" },
+    { "from": 7, "to": "ok-1" },
+    { "id": "ok-link", "fromId": "kg-root", "toId": "ok-1" }
+  ],
+  "__proto__": { "polluted": true }
+}

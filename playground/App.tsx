@@ -252,6 +252,18 @@ import {
   type CommandEntry,
   type BreadcrumbItem,
 } from "@carcolacha/signature-style/react";
+// 4.2.1 SECURITY: the shared exhaustive guards — the snapshot import
+// validates through the SAME wire contract the backend will enforce
+// (shared/schema.ts; the shallow isGraphNodeish/isTimelineItemish pair
+// is retired — see sanitizeWorkspaceSnapshot).
+import {
+  hasUnsafeKeys,
+  isRecord,
+  isSnapshotGraphNode,
+  isSnapshotLink,
+  isSnapshotTimelineItem,
+  sanitizeWorkspaceSnapshot,
+} from "../shared/schema.js";
 import { usePersistentState } from "./persistence.js";
 import { buildStoredWorkspaceSnapshot } from "./snapshot.js";
 import { SET_NAMES } from "./snippets.js";
@@ -2829,28 +2841,12 @@ function FormsModule({ onSimulate }: { onSimulate: () => void }) {
    a link edge is removed from the array.
    ========================================================================== */
 
-/** Shallow shape guards for the snapshot import (trust, but verify). */
-function isGraphNodeish(value: unknown): boolean {
-  if (typeof value !== "object" || value === null) return false;
-  const node = value as Partial<GraphNode>;
-  return typeof node.id === "string" && typeof node.label === "string";
-}
-
-function isTimelineItemish(value: unknown): boolean {
-  if (typeof value !== "object" || value === null) return false;
-  const item = value as Partial<TimelineItem>;
-  return (
-    typeof item.id === "string" &&
-    typeof item.title === "string" &&
-    typeof item.date === "string" &&
-    typeof item.category === "string"
-  );
-}
-
 /**
  * GraphEdge normalizer (3.6.0): accepts the CURRENT { id, fromId, toId }
  * shape and the LEGACY { from, to } pair (a synthetic
  * `legacy:from:to` id keeps unlink/dedupe honest), null for junk.
+ * (4.2.1: the IMPORT path validates through the shared exhaustive
+ * sanitizer instead — this stays for the runtime links-array reads.)
  */
 function normalizeEdge(raw: unknown): GraphEdge | null {
   if (typeof raw !== "object" || raw === null) return null;
@@ -2881,23 +2877,70 @@ function normalizeEdge(raw: unknown): GraphEdge | null {
  */
 const REPO_SAVE_DEBOUNCE_MS = 250;
 
+/* -- 4.2.1 READ-PATH VALIDATORS — the persisted sig.workspace.v3.* keys
+   hydrate ONLY through these: valid-JSON-but-hostile shapes fall back
+   to the seed exactly like a parse failure (the usePersistentState
+   `validate` guards + the repository's read path share them). A
+   pollution key anywhere in the stored value rejects the whole read. */
+function isGraphArray(value: unknown): boolean {
+  return !hasUnsafeKeys(value) && Array.isArray(value) && value.every(isSnapshotGraphNode);
+}
+
+function isTimelineArray(value: unknown): boolean {
+  return !hasUnsafeKeys(value) && Array.isArray(value) && value.every(isSnapshotTimelineItem);
+}
+
+function isLinkArray(value: unknown): boolean {
+  return (
+    !hasUnsafeKeys(value) &&
+    Array.isArray(value) &&
+    value.every((item) => isSnapshotLink(item) || isSnapshotLegacyLink(item))
+  );
+}
+
+/** The node positions map: safe keys, finite x/y pairs only. */
+function isPositionMap(value: unknown): boolean {
+  if (hasUnsafeKeys(value) || !isRecord(value)) return false;
+  return Object.keys(value).every((key) => {
+    const position = value[key];
+    return (
+      key !== "" &&
+      key.length <= 128 &&
+      isRecord(position) &&
+      typeof position.x === "number" &&
+      Number.isFinite(position.x) &&
+      typeof position.y === "number" &&
+      Number.isFinite(position.y)
+    );
+  });
+}
+
 function useWorkspaceState(repo?: WorkspaceRepository) {
   const toast = useToast();
   // THE PERSISTENCE CONTRACT — versioned keys, seeds as fallbacks.
+  // 4.2.1: every read validates through the shared guards — a tampered
+  // sig.workspace.v3.* key falls back to the seed like a parse failure.
   const [graph, setGraph, resetGraph] = usePersistentState<GraphNode[]>(
     "sig.workspace.v3.graph",
     SEED_GRAPH,
+    isGraphArray,
   );
   const [timeline, setTimeline, resetTimeline] = usePersistentState<TimelineItem[]>(
     "sig.workspace.v3.timeline",
     SEED_TIMELINE,
+    isTimelineArray,
   );
   const [positions, setPositions, resetPositions] = usePersistentState<
     Record<string, { x: number; y: number }>
-  >("sig.workspace.v3.graph-positions", {});
+  >(
+    "sig.workspace.v3.graph-positions",
+    {},
+    isPositionMap,
+  );
   const [links, setLinks, resetLinks] = usePersistentState<GraphEdge[]>(
     "sig.workspace.v3.links",
     [],
+    isLinkArray,
   );
   // The NORMALIZED view (legacy {from,to} entries read through).
   const normalizedLinks = useMemo<GraphEdge[]>(
@@ -3165,34 +3208,51 @@ function useWorkspaceState(repo?: WorkspaceRepository) {
     (file: File) => {
       const reader = new FileReader();
       reader.onload = () => {
+        // 4.2.1 SECURITY — THE IMPORT TREATY:
+        //   1. parse (a parse failure is an error toast, never a crash);
+        //   2. prototype-pollution walk — ANY __proto__/constructor/
+        //      prototype own key anywhere rejects the WHOLE file;
+        //   3. the shared exhaustive sanitizer — top-level shape breaks
+        //      (wrong version, non-array sections, size cap) reject
+        //      WHOLE (never partial-hydrate a corrupt envelope);
+        //      per-ITEM failures drop that item and are counted;
+        //   4. categoryToken/tags/ids ride the shared allowlist +
+        //      charset/length caps (a "--sig-x);} body{…" token or an
+        //      "<img …>" tag cannot pass), and react/graph.tsx strokeFor
+        //      clamps independently — defense in depth.
+        let parsed: unknown;
         try {
-          const data = JSON.parse(String(reader.result)) as {
-            graph?: unknown;
-            timeline?: unknown;
-            links?: unknown;
-          };
-          const graphOk =
-            Array.isArray(data.graph) && data.graph.every(isGraphNodeish);
-          const timelineOk =
-            Array.isArray(data.timeline) &&
-            data.timeline.every(isTimelineItemish);
-          if (!graphOk || !timelineOk) {
-            toast("error", "Invalid snapshot structure");
-            return;
-          }
-          setGraph(data.graph as GraphNode[]);
-          setTimeline(data.timeline as TimelineItem[]);
-          if (Array.isArray(data.links)) {
-            setLinks(
-              data.links
-                .map(normalizeEdge)
-                .filter((edge): edge is GraphEdge => edge !== null),
-            );
-          }
-          toast("success", "Snapshot imported — graph + timeline restored.");
+          parsed = JSON.parse(String(reader.result));
         } catch {
           toast("error", "Invalid snapshot structure");
+          return;
         }
+        if (hasUnsafeKeys(parsed)) {
+          toast("error", "Snapshot rejected — unsafe keys in payload");
+          return;
+        }
+        const result = sanitizeWorkspaceSnapshot(parsed);
+        if (result.status !== "ok") {
+          toast("error", `Invalid snapshot structure — ${result.reason}`);
+          return;
+        }
+        setGraph(result.graph as GraphNode[]);
+        setTimeline(result.timeline as TimelineItem[]);
+        // A pre-3.6.0 snapshot carries no links array — the current
+        // links stay (the old contract); a present array replaces.
+        if (!result.linksAbsent) setLinks(result.links as GraphEdge[]);
+        const dropped =
+          result.droppedGraph +
+          result.droppedTimeline +
+          result.droppedLinks;
+        if (dropped > 0) {
+          toast(
+            "error",
+            `Snapshot imported with ${dropped} rejected item${dropped === 1 ? "" : "s"} — malformed entries dropped.`,
+          );
+          return;
+        }
+        toast("success", "Snapshot imported — graph + timeline restored.");
       };
       reader.readAsText(file);
     },

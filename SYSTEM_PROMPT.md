@@ -919,11 +919,16 @@ function exportSnapshot(graph: GraphNode[], timeline: TimelineItem[]): void {
   URL.revokeObjectURL(url);
 }
 
-function importSnapshot(text: string): boolean {
-  const data = JSON.parse(text);
-  const ok = Array.isArray(data.graph) && Array.isArray(data.timeline);
-  if (ok) { setGraph(data.graph); setTimeline(data.timeline); }
-  return ok;
+function importSnapshot(text: string): void {
+  /* 4.2.1: the hostile-input treaty — parse, walk the pollution keys,
+     then the shared exhaustive sanitizer (version + array shapes reject
+     WHOLE; hostile items drop with a count toast). */
+  const parsed = JSON.parse(text);
+  if (hasUnsafeKeys(parsed)) { toast("error", "Snapshot rejected — unsafe keys in payload"); return; }
+  const result = sanitizeWorkspaceSnapshot(parsed);
+  if (result.status !== "ok") { toast("error", `Invalid snapshot structure — ${result.reason}`); return; }
+  setGraph(result.graph); setTimeline(result.timeline);
+  if (!result.linksAbsent) setLinks(result.links);
 }
 
 function resetAll(): void { resetGraph(); resetTimeline(); }

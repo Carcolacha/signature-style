@@ -252,10 +252,309 @@ export interface Paginated<T> {
    The playground's isGraphNodeish/isTimelineItemish
    (playground/App.tsx) graduate into shared, exhaustive guards so the
    frontend and the backend validate the SAME wire contract.
+
+   4.2.1 SECURITY HARDENING — the guards went EXHAUSTIVE and the
+   shallow `ish` pair is RETIRED. Everything a snapshot import carries
+   is now validated field-by-field (the sanitizer below), the
+   categoryToken is locked to the exact chromatic allowlist (the 26
+   --sig-* names tokens.json sigPalette pins — a CSS-injection string
+   like "--sig-x);} body{…" cannot pass), tags are length/charset
+   capped, and any payload carrying __proto__ / constructor /
+   prototype keys anywhere is rejected outright (prototype-pollution
+   safety). The (sch-import) gate in playground/verify-playground.mjs
+   proves the retirement + runs the hostile fixture against this
+   module; its allowlist↔sigPalette parity half keeps the SET below in
+   lockstep with tokens.json.
    ========================================================================== */
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/**
+ * The chromatic category-token allowlist — the 26 official --sig-*
+ * fill/series names, mirroring tokens.json `sigPalette` EXACTLY (the
+ * (b7) family-freeze + the (sch-import) parity gate pin the pair).
+ * This is the ONLY set an imported node/timeline category may carry;
+ * `strokeFor` (react/graph.tsx) clamps independently with a shape
+ * regex — belt and suspenders at both ends of the flow.
+ */
+export const SIG_TOKEN_ALLOWLIST: readonly string[] = [
+  "--sig-pink-bright", "--sig-pink-soft", "--sig-pink-alt",
+  "--sig-mauve-bright", "--sig-mauve-soft", "--sig-lavender",
+  "--sig-sky", "--sig-cobalt", "--sig-peach", "--sig-green", "--sig-yellow",
+  "--sig-orchid", "--sig-cyan", "--sig-magenta", "--sig-mint",
+  "--sig-spring", "--sig-citron", "--sig-violet-glow", "--sig-pink-glow",
+  "--sig-rose-glow", "--sig-lime-glow", "--sig-mint-glow",
+  "--sig-crimson", "--sig-azure", "--sig-tangerine", "--sig-neon-green",
+] as const;
+
+const SIG_TOKEN_SET: ReadonlySet<string> = new Set(SIG_TOKEN_ALLOWLIST);
+
+/** The token SHAPE (the package-side clamp mirrors this regex). */
+const SIG_TOKEN_SHAPE = /^--sig-[a-z0-9-]{1,40}$/;
+
+/**
+ * True when `value` is a chromatic category token this build knows:
+ * exact allowlist membership AND the `--sig-*` shape. Anything else —
+ * a structural token, a typo, or a CSS-injection payload — fails.
+ */
+export function isSigCategoryToken(value: unknown): value is string {
+  return typeof value === "string" && SIG_TOKEN_SHAPE.test(value) && SIG_TOKEN_SET.has(value);
+}
+
+/** Hard cap for one imported tag (chips render single words). */
+export const MAX_TAG_LENGTH = 64;
+
+/** Control chars + angle brackets never belong in display copy. */
+const TAG_UNSAFE = /[<>\u0000-\u001f\u007f]/;
+
+/**
+ * Imported tags: a non-empty string[] (isStringArray) with a per-tag
+ * 64-char cap and no angle brackets/control characters. Rendering is
+ * textContent/React-text today — the cap is defense in depth, not the
+ * only line.
+ */
+export function isSnapshotTags(value: unknown): value is string[] {
+  return (
+    isStringArray(value) &&
+    value.every((tag) => tag.length <= MAX_TAG_LENGTH && !TAG_UNSAFE.test(tag))
+  );
+}
+
+/** The keys a JSON payload may NEVER carry (prototype pollution). */
+const UNSAFE_KEYS: ReadonlySet<string> = new Set(["__proto__", "constructor", "prototype"]);
+
+/** The walk's depth cap — no legitimate workspace nests this deep. */
+const UNSAFE_WALK_DEPTH = 12;
+
+/**
+ * True when ANY object/array in the parsed value carries a
+ * __proto__/constructor/prototype own key. JSON.parse lands these as
+ * plain own properties (DefineOwnProperty semantics), so Object.keys
+ * sees them; this rejects the payload BEFORE any hydration.
+ */
+export function hasUnsafeKeys(value: unknown, depth = 0): boolean {
+  if (depth > UNSAFE_WALK_DEPTH) return true; // absurd nesting = hostile
+  if (Array.isArray(value)) {
+    return value.some((item) => hasUnsafeKeys(item, depth + 1));
+  }
+  if (!isRecord(value)) return false;
+  for (const key of Object.keys(value)) {
+    if (UNSAFE_KEYS.has(key)) return true;
+    if (hasUnsafeKeys(value[key], depth + 1)) return true;
+  }
+  return false;
+}
+
+/* -- the sig.workspace.v3 wire shapes (the sanitizer's output types) -- */
+
+/** The graph node as persisted/imported (react GraphNode minus its type alias). */
+export interface SnapshotGraphNode {
+  id: string;
+  label: string;
+  categoryToken: string;
+  note?: string;
+  parentId?: string;
+  tags?: string[];
+  nodeKind?: "root" | "branch" | "leaf" | "note";
+}
+
+/** The timeline item as persisted/imported (TimelineItem minus its alias). */
+export interface SnapshotTimelineItem {
+  id: string;
+  date: string;
+  dateKey?: string;
+  time?: string;
+  title: string;
+  category: string;
+  categoryLabel: string;
+  icon?: string;
+  description?: string;
+  settled?: boolean;
+}
+
+/** The explicit edge (the GraphEdge shape). */
+export interface SnapshotLink {
+  id: string;
+  fromId: string;
+  toId: string;
+}
+
+/** String field cap for display copy (label/title/month style fields). */
+const MAX_FIELD_LENGTH = 200;
+/** Cap for the long-form copy fields (note/description). */
+const MAX_LONG_FIELD_LENGTH = 2000;
+
+/** A bounded display string: non-empty, capped, no control characters. */
+function isBoundedText(value: unknown, max: number): value is string {
+  return (
+    typeof value === "string" &&
+    value.length > 0 &&
+    value.length <= max &&
+    !/[\u0000-\u001f\u007f]/.test(value)
+  );
+}
+
+/** An id/pointer string: bounded text (references other item ids). */
+function isId(value: unknown): value is string {
+  return isBoundedText(value, 128);
+}
+
+/** The node KIND union (react GraphNodeKind). */
+function isNodeKind(value: unknown): value is SnapshotGraphNode["nodeKind"] {
+  return value === "root" || value === "branch" || value === "leaf" || value === "note";
+}
+
+/**
+ * EXHAUSTIVE per-node guard — the graduate of isGraphNodeish. Every
+ * field is typed, bounded and allowlisted; optional fields must be
+ * WELL-FORMED when present (a hostile note or one oversized tag drops
+ * the node — no partial trust).
+ */
+export function isSnapshotGraphNode(value: unknown): value is SnapshotGraphNode {
+  if (!isRecord(value)) return false;
+  return (
+    isId(value.id) &&
+    isBoundedText(value.label, MAX_FIELD_LENGTH) &&
+    isSigCategoryToken(value.categoryToken) &&
+    (value.note === undefined || (typeof value.note === "string" && value.note.length <= MAX_LONG_FIELD_LENGTH && !TAG_UNSAFE.test(value.note))) &&
+    (value.parentId === undefined || isId(value.parentId)) &&
+    (value.tags === undefined || isSnapshotTags(value.tags)) &&
+    (value.nodeKind === undefined || isNodeKind(value.nodeKind))
+  );
+}
+
+/**
+ * EXHAUSTIVE per-item guard — the graduate of isTimelineItemish. The
+ * category rides the SAME chromatic allowlist as graph nodes; the
+ * label/copy fields are bounded.
+ */
+export function isSnapshotTimelineItem(value: unknown): value is SnapshotTimelineItem {
+  if (!isRecord(value)) return false;
+  return (
+    isId(value.id) &&
+    isBoundedText(value.date, MAX_FIELD_LENGTH) &&
+    isBoundedText(value.title, MAX_FIELD_LENGTH) &&
+    isSigCategoryToken(value.category) &&
+    isBoundedText(value.categoryLabel, MAX_FIELD_LENGTH) &&
+    (value.dateKey === undefined || isBoundedText(value.dateKey, MAX_FIELD_LENGTH)) &&
+    (value.time === undefined || isBoundedText(value.time, 32)) &&
+    (value.icon === undefined || isBoundedText(value.icon, 64)) &&
+    (value.description === undefined || (typeof value.description === "string" && value.description.length <= MAX_LONG_FIELD_LENGTH && !TAG_UNSAFE.test(value.description))) &&
+    (value.settled === undefined || typeof value.settled === "boolean")
+  );
+}
+
+/**
+ * One link, CURRENT { id, fromId, toId } shape only — the LEGACY
+ * { from, to } migration lives in the sanitizer (an import payload
+ * from before 3.6.0 migrates; junk with numeric ids never passes).
+ */
+export function isSnapshotLink(value: unknown): value is SnapshotLink {
+  return isRecord(value) && isId(value.id) && isId(value.fromId) && isId(value.toId);
+}
+
+/**
+ * A legacy { from, to } pair (the 3.0.0 shapeless edge). The SANITIZER
+ * migrates these on import; the read-path validators accept them so a
+ * stored legacy links array survives hydration (the runtime normalized
+ * view performs the actual migration).
+ */
+export function isSnapshotLegacyLink(value: unknown): value is { from: string; to: string } {
+  return isRecord(value) && isId(value.from) && isId(value.to);
+}
+
+/** A legacy { from, to } pair (the 3.0.0 shapeless edge). */
+function isLegacyLinkPair(value: unknown): value is { from: string; to: string } {
+  return isSnapshotLegacyLink(value);
+}
+
+/** The persisted graph/timeline arrays may never exceed this — a 10⁶-node "snapshot" is a DoS, not data. */
+export const MAX_SNAPSHOT_ITEMS = 5000;
+
+export type WorkspaceSnapshotParse =
+  | {
+      status: "ok";
+      graph: SnapshotGraphNode[];
+      timeline: SnapshotTimelineItem[];
+      links: SnapshotLink[];
+      /** Per-item drops (hostile/malformed entries), reported to the user. */
+      droppedGraph: number;
+      droppedTimeline: number;
+      droppedLinks: number;
+      /** True when the payload carried NO links array (pre-3.6.0 snapshot). */
+      linksAbsent: boolean;
+    }
+  | { status: "invalid"; reason: string };
+
+/**
+ * THE SNAPSHOT SANITIZER — parse `sig.workspace.v3` import payloads
+ * end-to-end. Top-level shape breaks (wrong version, non-array
+ * sections, > MAX_SNAPSHOT_ITEMS) reject WHOLE — no partial hydration
+ * of a corrupt envelope. Per-ITEM failures drop that item and count it
+ * (drop-not-default: a hostile half-node never lands half-formed).
+ * Legacy { from, to } links migrate to the GraphEdge shape with the
+ * synthetic `legacy:from:to` id (the 3.6.0 contract, snapshot.ts).
+ */
+export function sanitizeWorkspaceSnapshot(value: unknown): WorkspaceSnapshotParse {
+  if (!isRecord(value)) {
+    return { status: "invalid", reason: "not a JSON object" };
+  }
+  if (value.version !== "sig.workspace.v3") {
+    return { status: "invalid", reason: `unsupported version ${JSON.stringify(value.version)}` };
+  }
+  if (!Array.isArray(value.graph) || !Array.isArray(value.timeline)) {
+    return { status: "invalid", reason: "graph and timeline must be arrays" };
+  }
+  if (value.graph.length > MAX_SNAPSHOT_ITEMS || value.timeline.length > MAX_SNAPSHOT_ITEMS) {
+    return { status: "invalid", reason: `payload exceeds the ${MAX_SNAPSHOT_ITEMS}-item cap` };
+  }
+  const linksAbsent = value.links === undefined;
+  if (!linksAbsent && !Array.isArray(value.links)) {
+    return { status: "invalid", reason: "links must be an array when present" };
+  }
+  const links: unknown[] = linksAbsent ? [] : (value.links as unknown[]);
+  if (links.length > MAX_SNAPSHOT_ITEMS) {
+    return { status: "invalid", reason: `payload exceeds the ${MAX_SNAPSHOT_ITEMS}-item cap` };
+  }
+
+  const graph: SnapshotGraphNode[] = [];
+  let droppedGraph = 0;
+  for (const node of value.graph as unknown[]) {
+    if (isSnapshotGraphNode(node)) graph.push(node);
+    else droppedGraph += 1;
+  }
+  const timeline: SnapshotTimelineItem[] = [];
+  let droppedTimeline = 0;
+  for (const item of value.timeline as unknown[]) {
+    if (isSnapshotTimelineItem(item)) timeline.push(item);
+    else droppedTimeline += 1;
+  }
+  const cleanLinks: SnapshotLink[] = [];
+  let droppedLinks = 0;
+  for (const link of links) {
+    if (isSnapshotLink(link)) {
+      cleanLinks.push({ id: link.id, fromId: link.fromId, toId: link.toId });
+      continue;
+    }
+    // The legacy { from, to } migration (synthetic id — snapshot.ts:78-88).
+    if (isLegacyLinkPair(link)) {
+      cleanLinks.push({ id: `legacy:${link.from}:${link.to}`, fromId: link.from, toId: link.to });
+      continue;
+    }
+    droppedLinks += 1;
+  }
+  return {
+    status: "ok",
+    graph,
+    timeline,
+    links: cleanLinks,
+    droppedGraph,
+    droppedTimeline,
+    droppedLinks,
+    linksAbsent,
+  };
 }
 
 export function isAttendanceStatus(value: unknown): value is AttendanceStatus {
