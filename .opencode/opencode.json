@@ -1,0 +1,89 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "default_agent": "build",
+  "instructions": [
+    "AGENTS.md",
+    ".opencode/instructions/INSTRUCTIONS.md",
+    ".opencode/rules/signature-design-security.md",
+    ".opencode/rules/css-cascade-lock.md",
+    ".opencode/rules/gpu-motion.md",
+    ".opencode/rules/security-web.md"
+  ],
+  "agent": {
+    "build": {
+      "description": "Primary coding agent for Signature Style development. MUST run the verify battery before declaring any task complete (see .opencode/rules/signature-design-security.md, the enforcement clause).",
+      "mode": "primary",
+      "tools": {
+        "write": true,
+        "edit": true,
+        "bash": true,
+        "read": true
+      }
+    },
+    "code-reviewer": {
+      "description": "Code review specialist — quality, security, and the design-system gates ((sg)/(pb1)/(di1)/(sch-import)). Reviews ONLY; write/edit denied.",
+      "mode": "subagent",
+      "prompt": "{file:prompts/agents/code-reviewer.txt}",
+      "tools": {
+        "read": true,
+        "bash": true,
+        "write": false,
+        "edit": false
+      }
+    },
+    "security-reviewer": {
+      "description": "Security specialist — OWASP sweep + the repo's own treaty (sg-sec-01/02, sanitizeWorkspaceSnapshot, CSP). It FIXES, not just reports.",
+      "mode": "subagent",
+      "prompt": "{file:prompts/agents/security-reviewer.txt}",
+      "tools": {
+        "read": true,
+        "bash": true,
+        "write": true,
+        "edit": true
+      }
+    },
+    "visual-critic": {
+      "description": "Visual cortex critic — drives the signature-mcp audit tools (audit_contrast, audit_motion, capture_viewport_matrix) against the running playground (http://localhost:5173) and adjudicates UI/motion diffs against the motion treaty + style rules. REJECTS failing diffs.",
+      "mode": "subagent",
+      "prompt": "{file:prompts/agents/visual-critic.txt}",
+      "tools": {
+        "read": true,
+        "bash": true,
+        "write": false,
+        "edit": false
+      }
+    },
+    "planner": {
+      "description": "Planning specialist — read-only implementation planning over the Signature Style repo (gates, ledger, cascade doctrine constrain every plan).",
+      "mode": "subagent",
+      "prompt": "{file:prompts/agents/planner.txt}",
+      "tools": {
+        "read": true,
+        "bash": true,
+        "write": false,
+        "edit": false
+      }
+    }
+  },
+  "command": {
+    "verify": {
+      "description": "Run the Signature Style verification battery",
+      "template": "{file:commands/verify.md}\n\n$ARGUMENTS"
+    },
+    "code-review": {
+      "description": "Review code for quality, security, and gate compliance",
+      "template": "{file:commands/code-review.md}\n\n$ARGUMENTS"
+    },
+    "security": {
+      "description": "Security review over the OWASP checklist + the repo treaties",
+      "template": "{file:commands/security.md}\n\n$ARGUMENTS"
+    },
+    "plan": {
+      "description": "Create an implementation plan with risk assessment",
+      "template": "{file:commands/plan.md}\n\n$ARGUMENTS"
+    }
+  },
+  "permission": {
+    "mcp_*": "ask"
+  }
+}
