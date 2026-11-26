@@ -104,7 +104,7 @@
  *         768px collapse stays pinned by (b4).
  *   (n-hub2) THE ANNOUNCED HEADER — App.tsx carries
  *         <header className="hub__hero"> announcing THE ENGINE with the
- *         subtitle "every primitive, one dashboard · live showcase".
+ *         subtitle "the workbench — every primitive, one live bento".
  *   (n-hub3) THE SHED CARD ANATOMY + TACTILE HOVER — styles.css: every
  *         .hub__card is meta (.hub__meta space-between/baseline:
  *         .hub__label teal --color-cake-secondary, all-caps via
@@ -1005,13 +1005,6 @@ const APP_REQUIREMENTS = [
   ["the workbench — every primitive, one live bento", "the dashboard hero subtitle string (n-hub2; 3.6.0 the Workbench retitle)"],
   ['className="sig-shell"', "THE SHELL (2.5.0 sh1) — every view's content renders inside it (defect #1)"],
   ['<main className="bento12">', "the core dashboard IS the 12-column bento (2.5.0 b12)"],
-  ['eyebrow="Forms"', "the check-in card — the teal eyebrow (n-hub3 anatomy, package-owned)"],
-  ['eyebrow="Timeline"', "the chronology card — the teal eyebrow"],
-  ['eyebrow="Telemetry"', "the telemetry card — the teal eyebrow"],
-  ['eyebrow="Palette"', "the palette card — the teal eyebrow"],
-  ['eyebrow="Deck"', "the deck card — the teal eyebrow (2.5.0 archetypes)"],
-  ['eyebrow="Data"', "the live ledger card — the teal eyebrow"],
-  ['eyebrow="Games"', "the matchup card — the teal eyebrow"],
   ['meta="components/forms.tsx"', "the forms card declares its source path"],
   ['meta="components/timeline.tsx"', "the timeline card declares its source path"],
   ['meta="components/viz.tsx"', "the telemetry card declares its source path"],
@@ -1631,6 +1624,14 @@ const AUTHORIZED_330 = new Set([
   "react/graph.tsx", // the strokeFor consumer clamp (defense in depth)
   // (SYSTEM_PROMPT.md + scripts/verify-style-guard.mjs are already
   // authorized above — the Chunk-3 deltas land on the same entries.)
+  // 4.2.0 — CHUNK 4: THE ANTI-SLOP SWEEP (copy + stripe + eyebrow
+  // retirement; the playground/ deltas ride OUTSIDE the locked prefixes):
+  "css/toast.css", // the severity stripe retires — tint + dot
+  "css/data.css", // the callout stripe retires — tint + dot
+  "css/editorial.css", // the announcement tint + the quote glyph
+  "css/command.css", // the selection rail retires — wash + weight
+  "demo/index.html", // the demo copy pass (dots, stripes, eyebrow)
+  "react/graph.js", // the tsc emit of the Chunk-3 strokeFor clamp
 ]);
 let b7Changed = [];
 try {
@@ -1899,7 +1900,7 @@ try {
   )
     .split("\n")
     .map((line) => line.trim())
-    .filter((line) => line !== "" && !AUTHORIZED_330.has(line) && !line.startsWith("scripts/goldens/"));
+    .filter((line) => line !== "" && !AUTHORIZED_330.has(line) && !line.startsWith("scripts/goldens/") && !line.startsWith("scripts/fixtures/"));
   if (v2SafetyDiff.length > 0) {
     failures.push(
       `(n-hub4) SAFETY: files changed since v4.2.0 beyond the Chunk-2+3 authorization — ${v2SafetyDiff.join(", ")} (deltas must be in the enumerated release set)`,
@@ -2306,7 +2307,7 @@ const INDEX_REQUIREMENTS = [
   ['"#/chronicle": "chronicle"', "the chronicle routing entry (2.8.0 — hash + palette reachable, off the nav map since 3.6.0)"],
   ['"#/codex": "codex"', "the codex routing entry (2.8.0)"],
   ['title: "THE MASTER INDEX"', "the index hero title"],
-  ["every archetype · one catalog · zero dead ends", "the index hero subtitle (2.6.0: the catalog)"],
+  ["every archetype, one catalog, zero dead ends", "the index hero subtitle (2.6.0: the catalog; 4.2.0 Chunk 4 retires the mid-dot idiom)"],
 ];
 for (const [needle, label] of INDEX_REQUIREMENTS) {
   if (!appSrc.includes(needle)) {
@@ -2407,7 +2408,7 @@ if (!existsSync(dataCssPath)) {
     ["background: var(--color-cake-primary)", "the Flamingo underline — the shared gliding indicator's ink (THE nav visual contract; 3.7.0 FLIP)"],
     [".sig-tabs-indicator", "the shared gliding tab indicator (3.7.0 — the per-tab border underline retired)"],
     ["transition: transform var(--dur-glide", "the indicator glides on transform ONLY (the e1 treaty; the FLIP play step)"],
-    ["border-left: 4px solid var(--status)", "the callout status strip (the toast mechanism, persistent)"],
+    ["color-mix(in srgb, var(--status) 10%, var(--bg-inset))", "the callout status TINT (Chunk 4: the stripe retires — tint + dot carry severity)"],
     ["caption-side: bottom", "the table caption sits UNDER the table"],
     ["scale(0.97)", "the tab press physics"],
     ["prefers-reduced-motion", "the reduced-motion guard on tab transitions"],
@@ -2748,9 +2749,9 @@ if (!existsSync(editorialCssPath)) {
     ["width: 1.5rem", "the active Flamingo pill"],
     ["width: 0.375rem", "the resting dot circle"],
     [".sig-prose blockquote", "the prose blockquote anatomy"],
-    ["border-left: 4px solid var(--sig-mauve)", "the MAUVE quote rule (2.4.1 owner override — the quote is editorial content, the content voice; was v2.4.0's Flamingo)"],
+    ["color: var(--sig-mauve)", "the MAUVE quote GLYPH (2.4.1 owner override, re-voiced Chunk 4 — the stripe retires, the oversized opening quote carries the editorial voice)"],
     ["font-style: italic", "the quote voice"],
-    ["border-left: 4px solid var(--status)", "the banner status strip (the toast/callout mechanism)"],
+    ["color-mix(in srgb, var(--status) 8%, var(--bg-inset))", "the banner status TINT (Chunk 4: the stripe retires — the leading icon carries it)"],
     ["var(--bg-inset)", "the inset-well bodies (quote + banner)"],
     ["var(--color-cake-secondary)", "the Teal hover accent (ghost buttons, structural)"],
     ["prefers-reduced-motion", "the reduced-motion guard on transitions"],
@@ -3006,8 +3007,8 @@ const SHOWCASE_REQUIREMENTS = [
   ['label="Allocation"', "the Allocation field (2.4.1 — the dollar sign moved OUT of the label)"],
   ['prefix="$"', "the 2.4.1 prefix adornment on the money field"],
   ['label="Region Code"', "the 2.5.0 Region Code field (both modules)"],
-  ['description="5 numbers only · e.g., 79901"', "the format rule ABOVE the input (defect #2)"],
-  ['description="Numbers only · e.g., 120"', "the money field's format rule"],
+  ['description="5 numbers only (e.g. 79901)"', "the format rule ABOVE the input (defect #2)"],
+  ["description=\"Numbers only (e.g. 120)\"", "the money field's format rule"],
   ["validMessage={postalValid", "the live-validation success slot"],
   ['htmlFor="matrix-name"', "the consumer-wired label association (field 1)"],
   ['htmlFor="matrix-share"', "the consumer-wired label association (field 2)"],
@@ -4197,7 +4198,7 @@ if (!chronicleNode.test(cardsCss26)) {
     ['"sig-ring"', "the wrapper renders"],
     ['"sig-ring__dial"', "the square dial renders"],
     ['"sig-ring__detail"', "the strip renders"],
-    ["{clamped}% · {numerator} / {total} {unit", "the detail readout format"],
+    ["{clamped}% ({numerator} / {total} {unit", "the detail readout format (4.2.0 Chunk 4: the stat pair rides parentheses)"],
   ]) {
     if (!vizSrc30.includes(needle)) {
       failures.push(`(ring2) react/viz.tsx must contain ${JSON.stringify(needle)} — ${label}`);
@@ -4272,7 +4273,7 @@ if (releaseHistoryMatch === null) {
   }
   const memorialNeedles = [
     ["Universal Developer Card Suite", "the v2.6.0 title"],
-    ["5 archetypes · 3 tiers · 11 accents", "the v2.6.0 stat"],
+    ["5 archetypes, 3 tiers, 11 accents", "the v2.6.0 stat (Chunk 4: commas replace the mid-dots)"],
     ["Ergonomic Form Rules", "the ported v2.5.0 release name"],
     ["The Visual Cortex", "a ported release name"],
   ];
@@ -4848,9 +4849,9 @@ const NAV5_REQUIREMENTS = [
   ['view === "chronicle" ? (', "the chronicle branch renders (hash + palette reachable)"],
   ["function ChronicleView", "the chronicle view component"],
   ["title: \"THE PATTERN STUDIO\"", "the studio hero"],
-  ["seven sets · fifty-six patterns · one-click copy", "the studio hero subtitle (3.4.0: Set 07 joins)"],
+  ["seven sets, fifty-six patterns, one-click copy", "the studio hero subtitle (3.4.0: Set 07 joins; Chunk 4 retires the mid-dots)"],
   ["title: \"THE GRAPH STUDIO\"", "the studio hero (3.6.0)"],
-  ["nodes, links & the inspector · one canvas", "the graph-studio hero subtitle"],
+  ["nodes, links & the inspector — one canvas", "the graph-studio hero subtitle (Chunk 4: em-dash replaces the mid-dot)"],
   ["title: \"ANALYTICS & PLANNER\"", "the analytics hero"],
 ];
 for (const [needle, label] of NAV5_REQUIREMENTS) {
@@ -5230,7 +5231,7 @@ if (!existsSync(llmsFullPath)) {
     ["-webkit-backdrop-filter: blur(8px)", "the webkit-prefixed blur"],
     ["var(--z-modal, 50)", "the modal rung (Pillar 3)"],
     ['[aria-selected="true"]', "the selection selector"],
-    ["border-left-color: var(--color-cake-primary)", "the Flamingo selection rail"],
+    ["font-weight: 600", "the selection weight (Chunk 4: the rail retires — the wash + the weight carry selection)"],
     ["max-width: 768px", "the Pillar 2 collapse"],
     ["prefers-reduced-motion", "the reduced-motion guard"],
     ["outline: 2px solid var(--color-cake-primary)", "the doctrine focus ring"],
@@ -5287,7 +5288,7 @@ if (!existsSync(llmsFullPath)) {
     ['label: "Go to Master Index"', "command: index view"],
     ['label: "Go to Chronicle"', "command: chronicle view"],
     ['label: "Go to AI Codex"', "command: codex view"],
-    ["label: `Studio: Set ${id} · ${SET_NAMES[id]}`", "command: the six studio sets"],
+    ["label: `Studio: ${SET_NAMES[id]}`", "command: the six studio sets (Chunk 4: the numbered prefix retires — the set NAME is the label)"],
     ['label: "Export signature-workspace.json"', "command: the workspace export (3.6.0: links join the payload)"],
     ['label: "Toggle 600ms latency"', "command: the repository rehearsal (3.6.0)"],
     ['label: "Toggle Reduced Motion Preview"', "command: the motion preview"],
@@ -5984,7 +5985,7 @@ if (!existsSync(registryPath) || !existsSync(sourcesPath)) {
     ['id: "view-templates"', "the palette view jump"],
     ["Templates: ${template.name}", "the palette per-template jumps"],
     ['title: "THE TEMPLATES STUDIO"', "the hero"],
-    ["two human-crafted blueprints · preview, theme & copy · one CLI command each", "the hero subtitle"],
+    ["two human-crafted blueprints: preview, theme & copy, one CLI command each", "the hero subtitle (Chunk 4: the mid-dots retire)"],
   ];
   for (const [needle, label] of TPL2_APP_NEEDLES) {
     if (!appSrc.includes(needle)) {

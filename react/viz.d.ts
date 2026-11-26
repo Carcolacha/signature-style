@@ -176,7 +176,7 @@ export interface StatRingProps {
      * 3.0.0 — the denominator for the expandable detail strip (e.g. 200).
      * When present, the ring renders zoomable: hover/press scale(1.07),
      * and a click toggles the `.sig-ring__detail` strip below the ring —
-     * "{value}% · {numerator}/{denominator} {unit}" with the numerator
+     * "{value}% ({numerator}/{denominator} {unit})" with the numerator
      * derived from the value (85% of 200 → "170 / 200 Seats"). The core
      * dash geometry + the ARIA contract are untouched.
      */

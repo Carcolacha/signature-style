@@ -88,8 +88,7 @@ export function ThemeCustomizer({
   return (
     <SurfaceCard
       title="Theme & Surface Customizer"
-      eyebrow="Customizer"
-      meta="css/tokens.css · sigThemes"
+      meta="css/tokens.css — sigThemes"
       className="studio__customizer"
     >
       <div className="studio__customizer-section">

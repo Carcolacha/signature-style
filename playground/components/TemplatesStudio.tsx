@@ -71,9 +71,9 @@ const THEME_TABS: Array<{ id: TemplateTheme; label: string }> = [
 ];
 
 const VIEWPORT_TABS: Array<{ id: TemplateViewport; label: string }> = [
-  { id: "desktop", label: "Desktop · 100%" },
-  { id: "tablet", label: "Tablet · 768px" },
-  { id: "mobile", label: "Mobile · 375px" },
+  { id: "desktop", label: "Desktop (100%)" },
+  { id: "tablet", label: "Tablet (768px)" },
+  { id: "mobile", label: "Mobile (375px)" },
 ];
 
 const MODE_TABS: Array<{ id: TemplateViewMode; label: string }> = [
@@ -81,10 +81,10 @@ const MODE_TABS: Array<{ id: TemplateViewMode; label: string }> = [
   { id: "code", label: "Full TSX Code" },
 ];
 
-/** The numbered studio Tabs — 01 · 02 · 03, the FLIP indicator rides. */
-const TEMPLATE_TABS = PAGE_TEMPLATES.map((template, index) => ({
+/** The studio Tabs — the FLIP indicator rides the active label. */
+const TEMPLATE_TABS = PAGE_TEMPLATES.map((template) => ({
   id: template.id,
-  label: `0${index + 1} · ${template.name}`,
+  label: template.name,
 }));
 
 export interface TemplatesStudioProps {

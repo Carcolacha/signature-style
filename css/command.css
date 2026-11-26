@@ -103,7 +103,6 @@
   gap: var(--space-tight);
   padding: var(--space-tight) var(--space-standard);
   border-radius: var(--radius-ui);
-  border-left: 2px solid transparent;
   font-size: 0.875rem;
   color: var(--text-main);
   cursor: pointer;
@@ -115,8 +114,10 @@
 }
 
 .sig-command__option[aria-selected="true"] {
+  /* 4.2.0 Chunk 4: the selection rail retires — the wash + the weight
+     change carry the selection (the focus ring stays for keyboards). */
   background: color-mix(in srgb, var(--color-cake-primary) 8%, transparent);
-  border-left-color: var(--color-cake-primary);
+  font-weight: 600;
 }
 
 .sig-command__option:focus-visible {

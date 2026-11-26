@@ -374,35 +374,35 @@ const HERO_COPY: Record<View, { title: string; sub: string }> = {
   },
   graph: {
     title: "THE GRAPH STUDIO",
-    sub: "nodes, links & the inspector · one canvas",
+    sub: "nodes, links & the inspector — one canvas",
   },
   planner: {
     title: "ANALYTICS & PLANNER",
-    sub: "charts and milestones · the planning deck",
+    sub: "charts and milestones — the planning deck",
   },
   motion: {
     title: "THE MOTION LAB",
-    sub: "the kinetic engine on stage · springs, glides & live choreography",
+    sub: "the kinetic engine on stage — springs, glides & live choreography",
   },
   studio: {
     title: "THE PATTERN STUDIO",
-    sub: "seven sets · fifty-six patterns · one-click copy",
+    sub: "seven sets, fifty-six patterns, one-click copy",
   },
   templates: {
     title: "THE TEMPLATES STUDIO",
-    sub: "two human-crafted blueprints · preview, theme & copy · one CLI command each",
+    sub: "two human-crafted blueprints: preview, theme & copy, one CLI command each",
   },
   index: {
     title: "THE MASTER INDEX",
-    sub: "every archetype · one catalog · zero dead ends",
+    sub: "every archetype, one catalog, zero dead ends",
   },
   chronicle: {
     title: "THE CHRONICLE",
-    sub: "twenty-three releases · one signature",
+    sub: "twenty-three releases, one signature",
   },
   codex: {
     title: "THE AI CODEX",
-    sub: "tokens, rules & recipes · machine-readable",
+    sub: "tokens, rules & recipes — machine-readable",
   },
 };
 
@@ -998,7 +998,7 @@ function Shell() {
     { id: "view-codex", label: "Go to AI Codex", keywords: "view tokens rules recipes agents", icon: "Terminal", hint: "view", run: () => navigate(VIEW_HREFS.codex) },
     ...SET_ORDER.map((id) => ({
       id: `set-${id}`,
-      label: `Studio: Set ${id} · ${SET_NAMES[id]}`,
+      label: `Studio: ${SET_NAMES[id]}`,
       keywords: `pattern set ${id} jump studio ${SET_NAMES[id]}`,
       icon: "Shapes" as const,
       hint: `set ${id}`,
@@ -1547,7 +1547,6 @@ function BentoCore({
 
       {/* span 5 — Workspace Member & Resource Allocation (live validation + Button) */}
       <SurfaceCard
-        eyebrow="Forms"
         meta="components/forms.tsx"
         title="Workspace Member & Resource Allocation"
         interactive
@@ -1560,7 +1559,6 @@ function BentoCore({
 
       {/* span 4, ROW-SPAN 2 — The Chronology (timeline + modal) */}
       <SurfaceCard
-        eyebrow="Timeline"
         meta="components/timeline.tsx"
         title="The Chronology"
         interactive
@@ -1589,7 +1587,6 @@ function BentoCore({
           palette vacated (the row math stays hole-free — see the
           BentoCore doc-comment); the ring and bars gain the height. */}
       <SurfaceCard
-        eyebrow="Telemetry"
         meta="components/viz.tsx"
         title="Budget & Attendance Telemetry"
         interactive
@@ -1619,7 +1616,7 @@ function BentoCore({
         {/* LIVE RING — the stroke-dashoffset glides via the
             playground-scoped rule (styles.css); 3.0.0: the ring is
             zoomable (total + unit → the expandable detail strip:
-            "85% · 170 / 200 Seats" on click). */}
+            "85% (170 / 200 Seats)" on click). */}
         <div data-testid="ring-attendance">
           <StatRing
             value={derived.ringValue}
@@ -1657,7 +1654,6 @@ function BentoCore({
 
       {/* span 5 — Interactive Deck & Rules (the archetypes) */}
       <SurfaceCard
-        eyebrow="Deck"
         meta="components/cards.tsx"
         title="Interactive Deck & Rules"
         interactive
@@ -1679,7 +1675,7 @@ function BentoCore({
         <div className="hub__tiles">
           <ActionTile
             title="Open Deck Editor"
-            subtitle="42 prompts · draft mode"
+            subtitle="42 prompts, draft mode"
             icon="SquarePen"
             kbdShortcut="D"
             onClick={() => toast("success", "The deck editor is on the roadmap.")}
@@ -1709,7 +1705,6 @@ function BentoCore({
 
       {/* span 7 — Member & Budget Ledger (LIVE) */}
       <SurfaceCard
-        eyebrow="Data"
         meta="components/data.tsx"
         title="Member & Budget Ledger"
         interactive
@@ -1732,7 +1727,7 @@ function BentoCore({
               <DataTable
                 columns={BENTO_LEDGER_COLUMNS}
                 rows={derived.ledgerRows}
-                caption="Shared pot ledger · live — every check-in lands here"
+                caption="Shared pot ledger (live) — every check-in lands here"
               />
             )}
           </div>
@@ -1744,7 +1739,6 @@ function BentoCore({
 
       {/* span 5 — 1v1 Game Matchup & Editorial */}
       <SurfaceCard
-        eyebrow="Games"
         meta="components/cards.tsx"
         title="1v1 Game Matchup & Editorial"
         interactive
@@ -1763,7 +1757,7 @@ function BentoCore({
         <ProseBlock>
           <p>
             The benchmark is a promise: two builds, one workload, a
-            verdict everyone accepts. The ledger above feeds it — real
+            verdict everyone accepts. The ledger above feeds it — recorded
             traces seed the pairs, and every regression re-runs the
             suite.
           </p>
@@ -1783,7 +1777,6 @@ function BentoCore({
           into one 264px column and stretched the page; full-width, the
           auto-fill minmax(120px, 1fr) grid packs them horizontally. */}
       <SurfaceCard
-        eyebrow="Palette"
         meta="components/primitives.tsx"
         title="The Chromatic Palette"
         interactive
@@ -1795,7 +1788,7 @@ function BentoCore({
           ) : (
             <>
         <p className="hub__sim-note">
-          26 tokens · click a swatch to copy its var name — ink badges are
+          26 tokens: click a swatch to copy its var name — ink badges are
           body-text-safe; fill chips are series accents (bars, rings,
           wells).
         </p>
@@ -1927,7 +1920,7 @@ function AllocationForm({
         label="Budget Allocation"
         htmlFor="checkin-share"
         prefix="$"
-        description="Numbers only · e.g., 120"
+        description="Numbers only (e.g. 120)"
         validMessage={allocationValid ? "Valid amount" : undefined}
         error={allocationError}
       >
@@ -1944,7 +1937,7 @@ function AllocationForm({
         label="Region Code"
         htmlFor="checkin-postal"
         infoTooltip="The region code drives capacity planning — we route by availability zone."
-        description="5 numbers only · e.g., 79901"
+        description="5 numbers only (e.g. 79901)"
         validMessage={postalValid ? "Valid region code" : undefined}
         error={postalError}
       >
@@ -2024,7 +2017,7 @@ const RELEASE_HISTORY: ChronicleRelease[] = [
     tag: "v0.1.0",
     title: "The Token Foundation",
     story: "Linux-terminal palette, Token Cascade, Override Protocol, hardened ThemeProvider.",
-    stat: "34 tokens · 1 demo",
+    stat: "34 tokens, 1 demo",
     accentToken: "--sig-lavender",
   },
   {
@@ -2178,7 +2171,7 @@ const RELEASE_HISTORY: ChronicleRelease[] = [
     tag: "v2.6.0",
     title: "Universal Developer Card Suite",
     story: "The catalog became the product: chromatic elevation, the master index overhaul.",
-    stat: "5 archetypes · 3 tiers · 11 accents",
+    stat: "5 archetypes, 3 tiers, 11 accents",
     accentToken: "--sig-yellow",
   },
 ];
@@ -2339,7 +2332,6 @@ function IndexView({ onNavigate }: { onNavigate: (href: string) => void }) {
       {showFood && (
         <div data-testid="index-food">
           <SurfaceCard
-            eyebrow="Food"
             meta="components/editorial.tsx"
             title="Field Notes & Carousel"
             interactive
@@ -2460,7 +2452,6 @@ function IndexView({ onNavigate }: { onNavigate: (href: string) => void }) {
       {showChronicle && (
         <div data-testid="index-chronicle">
           <SurfaceCard
-            eyebrow="Docs"
             meta="components/cards.tsx"
             title="The Chronicle"
             elevation="flat"
@@ -2479,7 +2470,6 @@ function IndexView({ onNavigate }: { onNavigate: (href: string) => void }) {
  * text inside the code well and copied verbatim by the Copy button.
  */
 const SURFACE_SNIPPET = `<SurfaceCard
-  eyebrow="Workbench"
   meta="views/workbench.tsx"
   title="Bento Workbench"
   interactive accentToken="--sig-lavender"
@@ -2595,7 +2585,6 @@ function DataModule() {
         </div>
       </div>
       <SurfaceCard
-        eyebrow="Data"
         meta="components/data.tsx"
         title="Member & Budget Ledger"
         interactive
@@ -2604,7 +2593,7 @@ function DataModule() {
           <DataTable
             columns={LEDGER_COLUMNS}
             rows={LEDGER_ROWS}
-            caption="Allocation ledger · updated after every response"
+            caption="Allocation ledger — updated after every response"
           />
         </div>
         <Callout status="info">
@@ -2622,7 +2611,6 @@ function DataModule() {
         </div>
       </SurfaceCard>
       <SurfaceCard
-        eyebrow="Editorial"
         meta="components/editorial.tsx"
         title="Field Notes"
         interactive
@@ -2633,7 +2621,7 @@ function DataModule() {
               Every allocation in this workbench starts as a row in the budget
               ledger and ends as a sprint nobody has to chase. The numbers stay
               boring on purpose — boring numbers are the ones that survive
-              contact with a real org chart.
+              contact with a live org chart.
             </p>
             <p>
               When a figure changes, it changes here first: the budget card, the
@@ -2699,7 +2687,6 @@ function FormsModule({ onSimulate }: { onSimulate: () => void }) {
 
   return (
     <SurfaceCard
-      eyebrow="Forms"
       meta="components/forms.tsx"
       title="The Input Matrix"
       interactive
@@ -2752,7 +2739,7 @@ function FormsModule({ onSimulate }: { onSimulate: () => void }) {
             label="Allocation"
             htmlFor="matrix-share"
             prefix="$"
-            description="Numbers only · e.g., 120"
+            description="Numbers only (e.g. 120)"
             validMessage={allocationValid ? "Valid amount" : undefined}
             error={allocationError}
           >
@@ -2771,7 +2758,7 @@ function FormsModule({ onSimulate }: { onSimulate: () => void }) {
           <FormField
             label="Region Code"
             htmlFor="matrix-postal"
-            description="5 numbers only · e.g., 79901"
+            description="5 numbers only (e.g. 79901)"
             validMessage={postalValid ? "Valid ZIP" : undefined}
             error={postalError}
           >
@@ -3374,7 +3361,6 @@ function AnalyticsPlannerView({ workspace }: { workspace: WorkspaceState }) {
     <>
       <div className="hub__row--2">
         <SurfaceCard
-          eyebrow="Charts"
           meta="components/viz.tsx"
           title="Spending by Department"
           interactive
@@ -3384,7 +3370,6 @@ function AnalyticsPlannerView({ workspace }: { workspace: WorkspaceState }) {
           </div>
         </SurfaceCard>
         <SurfaceCard
-          eyebrow="Charts"
           meta="components/viz.tsx"
           title="Attendance Momentum"
           interactive
@@ -3399,7 +3384,6 @@ function AnalyticsPlannerView({ workspace }: { workspace: WorkspaceState }) {
         </SurfaceCard>
       </div>
       <SurfaceCard
-        eyebrow="Planner"
         meta="components/timeline-manager.tsx"
         title="Milestone Manager"
         interactive
@@ -3507,10 +3491,10 @@ function AnalyticsPlannerView({ workspace }: { workspace: WorkspaceState }) {
 function ChronicleView() {
   return (
     <main className="hub hub--chronicle">
-      <SurfaceCard eyebrow="Chronicle" meta="components/cards.tsx" title="The Night of Versions">
+      <SurfaceCard meta="components/cards.tsx" title="The Night of Versions">
         <ChronicleTimeline releases={RELEASE_HISTORY} />
       </SurfaceCard>
-      <SurfaceCard eyebrow="Memorial" meta="STORYBOOK.md" title="Twenty-three releases, one signature">
+      <SurfaceCard meta="STORYBOOK.md" title="Twenty-three releases, one signature">
         <ProseBlock>
           <p>
             Every tag tells on the one before it — the token foundation grew a palette, the

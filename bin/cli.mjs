@@ -160,15 +160,14 @@ body {
   color: var(--text-bright);
 }
 
-/* the announcement banner — the Flamingo rail */
+/* the announcement banner — the Flamingo tint (the rail retires) */
 .sig-banner {
   position: relative;
   display: flex;
   align-items: center;
   gap: var(--space-standard);
-  background: var(--bg-surface);
+  background: color-mix(in srgb, var(--color-cake-primary) 8%, var(--bg-surface));
   border: 1px solid color-mix(in srgb, var(--text-muted) 18%, transparent);
-  border-left: 4px solid var(--color-cake-primary);
   border-radius: var(--radius-card);
   padding: var(--space-standard) var(--space-section);
 }
@@ -378,6 +377,8 @@ export default function SignatureStarter() {
   const stats = useMemo<Stat[]>(() => {
     const confirmed = rows.filter((r) => r.status === "confirmed").length;
     return [
+      // sig-verified-stat: the mock delta is invented BY DESIGN — the
+      // blueprint teaches the shape, not the truth.
       { label: "Total budget", value: "$2,000", delta: "+12% vs last cycle", points: SPARKS.budget, stroke: "var(--sig-cyan)" },
       { label: "Confirmed check-ins", value: confirmed + " / " + rows.length, delta: confirmed * 2 >= rows.length ? "on pace" : "needs attention", points: SPARKS.seats, stroke: "var(--color-cake-primary)" },
       { label: "Active rooms", value: "6", delta: "2 open this week", points: SPARKS.rooms, stroke: "var(--sig-green)" },
@@ -499,6 +500,7 @@ ${BENTO_CSS.split("\n").map((line) => "    " + line).join("\n")}
       </section>
 
       <section class="sig-span-4 sig-card sig-stat">
+        <!-- sig-verified-stat: invented BY DESIGN — the mock teaches the shape -->
         <p class="sig-stat__label">Total budget</p>
         <p class="sig-stat__value">$2,000</p>
         <p class="sig-stat__delta" style="color: var(--sig-cyan)">+12% vs last cycle</p>
@@ -594,7 +596,7 @@ function renderReadme(ctx) {
   const wire = pageIsTsx
     ? "```js\n// in your entry (e.g. src/main.tsx) — once, BEFORE your own styles\nimport \"@carcolacha/signature-style/css\";\n```\n\nInstall the engine (the template imports its React exports):\n\n```bash\nnpm i " + PKG + "\n```\n\nThen render the template anywhere:\n\n```tsx\nimport " + pageTemplate.tsxName.replace(/\\.tsx$/, "") + " from \"./" + pageTemplate.tsxName.replace(/\\.tsx$/, "") + "\";\n\n<" + pageTemplate.tsxName.replace(/\\.tsx$/, "") + " />\n```"
     : pageTemplate !== null
-      ? "```html\n<link rel=\"stylesheet\" href=\"./signature-tokens.css\" />\n```\n\nThen open `signature-starter.html` (or serve the folder) — it links the tokens itself. Want the LIVE React blueprint (real state: billing math, filters, the manager)? Scaffold the same template into a vite/next project."
+      ? "```html\n<link rel=\"stylesheet\" href=\"./signature-tokens.css\" />\n```\n\nThen open `signature-starter.html` (or serve the folder) — it links the tokens itself. Want the LIVE React blueprint (live state: billing math, filters, the manager)? Scaffold the same template into a vite/next project."
       : isTsx
         ? "```js\n// in your entry (e.g. src/main.tsx) — once, BEFORE your own styles\nimport \"./signature-tokens.css\";\n```\n\nThen render the starter anywhere:\n\n```tsx\nimport SignatureStarter from \"./SignatureStarter\";\n\n<SignatureStarter />\n```"
         : "```html\n<link rel=\"stylesheet\" href=\"./signature-tokens.css\" />\n```\n\nThen open `signature-starter.html` (or serve the folder) — it links the tokens itself.";

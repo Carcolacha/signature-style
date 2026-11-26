@@ -252,15 +252,15 @@ export function MotionLabView() {
           data-testid="motion-reduced"
           onClick={() => setReducedPreview((current) => !current)}
         >
-          Reduced Motion Preview {reducedPreview ? "· ON" : "· OFF"}
+          Reduced Motion Preview {reducedPreview ? "— ON" : "— OFF"}
         </button>
         <span className="motion-lab__bar-readout" data-testid="motion-readout" aria-live="polite">
-          scale {slowMo ? "0.25" : "1"} · {reducedPreview ? "reduced" : "full"} motion
+          scale {slowMo ? "0.25" : "1"}, {reducedPreview ? "reduced" : "full"} motion
         </span>
       </div>
 
       <p className="motion-lab__note">
-        Set 08 · the kinetic engine on stage — six showcases, every
+        Set 08, the kinetic engine on stage — six showcases, every
         Play/Trigger button fires an immediate vivid animation, and the
         control bar dilates or collapses ALL of it.
       </p>
@@ -317,7 +317,7 @@ export function MotionLabView() {
           setName={SET_NAMES["08"]}
           componentName="Staggered Bento Wave"
           snippet={MOTION_SNIPPETS.StaggerWave}
-          note="Six colorful cards cascade in from below with a 60ms diagonal stagger — Play bumps a React key, the remount re-runs the @keyframes wave from opacity 0 · translate3d(0,24px,0) · scale(0.94). Pure CSS animation, zero dependencies."
+          note="Six colorful cards cascade in from below with a 60ms diagonal stagger — Play bumps a React key, the remount re-runs the @keyframes wave from opacity 0 → translate3d(0,24px,0) → scale(0.94). Pure CSS animation, zero dependencies."
         >
           <div className="motion-lab__frame-tools" data-testid="motion-tools-02">
             <PlayEffectButton frame="02" label="Play Wave" onPlay={play} />

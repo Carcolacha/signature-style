@@ -91,9 +91,9 @@ const TELEMETRY_HTML = `<!doctype html>
   <main class="tpl">
     <section class="card hero">
       <div>
-        <span class="badge">Diamond II</span>
         <h1 class="callsign">VEKTOR-9</h1>
-        <p class="muted num">Rating <strong style="color: var(--text-main);">2418</strong> · +86 this week</p>
+        <p><span class="badge">Diamond II</span></p>
+        <p class="muted num">Rating <strong style="color: var(--text-main);">2418</strong>, +86 this week</p>
       </div>
       <div style="text-align: center;">
         <svg width="128" height="128" viewBox="0 0 128 128" role="img" aria-label="Win rate 58%">
@@ -102,7 +102,7 @@ const TELEMETRY_HTML = `<!doctype html>
             stroke-dasharray="203.5 147.4" transform="rotate(-90 64 64)" />
           <text x="64" y="72" text-anchor="middle" fill="var(--text-bright)" font-size="28" font-weight="600">58%</text>
         </svg>
-        <p class="muted">Win rate · 128px</p>
+        <p class="muted">Win rate (128px dial)</p>
       </div>
     </section>
     <section class="card span7">
@@ -140,14 +140,14 @@ const TELEMETRY_HTML = `<!doctype html>
       <table>
         <thead><tr><th>Match</th><th>Score / KDA</th><th>Duration</th><th>Result</th></tr></thead>
         <tbody>
-          <tr><td>Ranked · Skyline Circuit</td><td class="num">24 / 8 / 16</td><td class="num">34:12</td><td class="win">Win</td></tr>
-          <tr><td>Ranked · Delta Basin</td><td class="num">11 / 9 / 21</td><td class="num">41:03</td><td class="win">Win</td></tr>
-          <tr><td>Ranked · Foundry Row</td><td class="num">9 / 14 / 7</td><td class="num">22:48</td><td class="loss">Loss</td></tr>
-          <tr><td>Ranked · Meridian Gardens</td><td class="num">18 / 6 / 24</td><td class="num">29:37</td><td class="win">Win</td></tr>
-          <tr><td>Ranked · Skyline Circuit</td><td class="num">7 / 12 / 11</td><td class="num">26:20</td><td class="loss">Loss</td></tr>
-          <tr><td>Ranked · Ion Refinery</td><td class="num">21 / 7 / 13</td><td class="num">31:55</td><td class="win">Win</td></tr>
-          <tr><td>Ranked · Delta Basin</td><td class="num">15 / 10 / 18</td><td class="num">36:44</td><td class="win">Win</td></tr>
-          <tr><td>Ranked · Foundry Row</td><td class="num">12 / 11 / 9</td><td class="num">24:02</td><td class="loss">Loss</td></tr>
+          <tr><td>Ranked</td><td class="num">24 / 8 / 16</td><td class="num">34:12</td><td class="win">Win</td></tr>
+          <tr><td>Ranked</td><td class="num">11 / 9 / 21</td><td class="num">41:03</td><td class="win">Win</td></tr>
+          <tr><td>Ranked</td><td class="num">9 / 14 / 7</td><td class="num">22:48</td><td class="loss">Loss</td></tr>
+          <tr><td>Ranked</td><td class="num">18 / 6 / 24</td><td class="num">29:37</td><td class="win">Win</td></tr>
+          <tr><td>Ranked</td><td class="num">7 / 12 / 11</td><td class="num">26:20</td><td class="loss">Loss</td></tr>
+          <tr><td>Ranked</td><td class="num">21 / 7 / 13</td><td class="num">31:55</td><td class="win">Win</td></tr>
+          <tr><td>Ranked</td><td class="num">15 / 10 / 18</td><td class="num">36:44</td><td class="win">Win</td></tr>
+          <tr><td>Ranked</td><td class="num">12 / 11 / 9</td><td class="num">24:02</td><td class="loss">Loss</td></tr>
         </tbody>
       </table>
       <p style="font-size: 0.75rem; color: var(--text-muted-soft);">Static mirror — the React blueprint filters these rows live.</p>
@@ -200,7 +200,6 @@ const MICROLAB_HTML = `<!doctype html>
 <body>
   <main class="tpl">
     <section class="card full">
-      <span class="eyebrow">Reaction Lab · Millisecond Test</span>
       <div class="rt">
         <span class="rt-word">Click to start</span>
         <span class="muted">The surface turns green after a 1–3 second hold — click the instant it flips. (Static mirror: the idle phase; the React blueprint owns the state machine.)</span>
@@ -214,7 +213,6 @@ const MICROLAB_HTML = `<!doctype html>
       </div>
     </section>
     <section class="card full">
-      <span class="eyebrow">Discovery Deck · the fixed seed</span>
       <div class="deck">
         <article class="flip">
           <span class="tag">Prompt 01</span>
@@ -243,7 +241,6 @@ const MICROLAB_HTML = `<!doctype html>
       </div>
     </section>
     <section class="card">
-      <span class="eyebrow">Focus Rhythm · Waveform Toy</span>
       <div class="wave-head"><span class="dot"></span><span class="muted">Focus rhythm — 16 bands</span></div>
       <div class="bars" role="img" aria-label="Focus rhythm waveform">
         <span class="bar" style="height: 40%;"></span><span class="bar" style="height: 68%;"></span>
@@ -256,13 +253,12 @@ const MICROLAB_HTML = `<!doctype html>
         <span class="bar" style="height: 38%;"></span><span class="bar" style="height: 58%;"></span>
       </div>
       <div class="tempo">
-        <button aria-pressed="false">Calm · 8</button>
-        <button aria-pressed="true">Focus · 16</button>
-        <button aria-pressed="false">Peak · 24</button>
+        <button aria-pressed="false">Calm (8 bars)</button>
+        <button aria-pressed="true">Focus (16 bars)</button>
+        <button aria-pressed="false">Peak (24 bars)</button>
       </div>
     </section>
     <section class="card">
-      <span class="eyebrow">Session Tag · the shared stop</span>
       <p class="muted">The beacon and the wave share the Focus stop in the React blueprint — the static mirror bakes it.</p>
       <div class="tempo">
         <button aria-pressed="false">Calm</button>

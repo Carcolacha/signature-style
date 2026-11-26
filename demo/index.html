@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>signature-style · catppuccin edition</title>
+  <title>signature-style — catppuccin edition</title>
   <!-- Works from file:// AND `npx serve .` — plain HTML, zero build, zero deps.
        The ONLY remote reference in the demo is the Inter @import inside
        ../css/signature-style.css; offline it falls back to system-ui. -->
@@ -208,12 +208,24 @@
     .chroma-event {
       background-color: var(--bg-surface);
       border: 1px solid color-mix(in srgb, var(--text-muted) 20%, transparent);
-      border-left: 3px solid var(--text-muted); /* inline style overrides with --sig-peach */
       border-radius: var(--radius-ui);
+      display: flex;
+      align-items: center;
+      gap: var(--space-tight);
       padding: calc(var(--space-tight) / 2) var(--space-tight);
       font-size: 0.8rem;
       color: var(--text-main);
       min-width: 12rem;
+    }
+    /* Chunk 4: the chroma-event's color rides the leading DOT (--event-accent),
+       never a border rail. */
+    .chroma-event::before {
+      content: "";
+      flex: none;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--event-accent, var(--text-muted));
     }
     /* -- Edge States (Pillar 4) demo scaffolding — layout only, all colors
        and spacing come from the cascade's .skeleton / .empty-state classes */
@@ -257,8 +269,8 @@
   <div class="wrap">
     <header>
       <div>
-        <h1>signature-style <span class="edition">· catppuccin edition</span></h1>
-        <p class="subtitle">one import · zero manual hex codes · mocha by default, latte on request</p>
+        <h1>signature-style <span class="edition">— catppuccin edition</span></h1>
+        <p class="subtitle">one import, zero manual hex codes, mocha by default, latte on request</p>
       </div>
       <div class="theme-toggle" role="group" aria-label="Theme">
         <button type="button" data-theme-set="mocha" aria-pressed="true">mocha</button>
@@ -285,12 +297,12 @@
       <h2>Palette — both themes</h2>
       <div id="palette"></div>
       <p class="keeper-caption">🎂 signature — official Catppuccin Flamingo/Teal, per-theme harmony:
-        Mocha #F2CDCD / #94E2D5 · Latte #DD7878 / #179299 — each theme wears its own palette's pairing.
+        Mocha #F2CDCD / #94E2D5, Latte #DD7878 / #179299 — each theme wears its own palette's pairing.
         <br />★ keeper — beloved legacy palette colors, given semantic jobs and carried across editions.</p>
     </section>
 
     <section>
-      <h2>Chromatic Palette · content only</h2>
+      <h2>Chromatic Palette (content only)</h2>
       <div class="chroma-strip">
         <div class="chroma-swatch">
           <span class="chroma-color" style="background-color: var(--sig-pink-bright)"></span>
@@ -343,7 +355,7 @@
           <code>--sig-mauve-soft</code>
         </div>
         <div class="chroma-example">
-          <div class="chroma-event" style="border-left-color: var(--sig-peach);">Design review · 14:00–15:00</div>
+          <div class="chroma-event" style="--event-accent: var(--sig-peach);">Design review, 14:00–15:00</div>
           <code>--sig-peach</code>
         </div>
       </div>
@@ -368,7 +380,7 @@
       </p>
       <p class="note">
         <strong>Type</strong> is set in <strong>Inter</strong>, loaded from
-        Google Fonts (400 text · 500 buttons · 600 headings). Offline, the
+        Google Fonts (400 text, 500 buttons, 600 headings). Offline, the
         <code>--font-sans</code> token falls back to <code>system-ui</code> —
         the demo still works from <code>file://</code>.
       </p>
@@ -402,7 +414,7 @@
       </p>
     </section>
 
-    <p class="keeper-caption">z-scale: sticky 10 · overlay 40 · modal 50</p>
+    <p class="keeper-caption">z-scale: sticky 10, overlay 40, modal 50</p>
   </div>
 
   <script>

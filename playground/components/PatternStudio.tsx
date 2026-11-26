@@ -97,7 +97,7 @@ function ThemeProviderPreview() {
     <ThemeProvider theme={{ "--color-cake-primary": "#94E2D5" }}>
       <div className="studio__inline-row">
         <Button variant="primary" size="sm">Teal-overridden primary</Button>
-        <span className="studio__note">nested ThemeProvider · one token override</span>
+        <span className="studio__note">nested ThemeProvider — one token override</span>
       </div>
     </ThemeProvider>
   );
@@ -148,7 +148,7 @@ function SigShellPreview() {
   return (
     <div className="studio__shell-demo">
       <div className="studio__shell-column">
-        <span className="studio__note">max-width 1400px · margin-inline auto · clamp(20px, 4vw, 48px)</span>
+        <span className="studio__note">max-width 1400px, margin-inline auto, clamp(20px, 4vw, 48px)</span>
       </div>
     </div>
   );
@@ -160,7 +160,7 @@ function SigShellPreview() {
 
 function SurfaceCardPreview() {
   return (
-    <SurfaceCard eyebrow="Forms" meta="components/forms.tsx" title="Form Controls" interactive>
+    <SurfaceCard meta="components/forms.tsx" title="Form Controls" interactive>
       <Input placeholder="Member name" aria-label="Member name" />
     </SurfaceCard>
   );
@@ -176,7 +176,7 @@ function IconPreview() {
       <Icon name="Rocket" size={20} />
       <Icon name="Cake" size={20} />
       <Icon name="AudioLines" size={20} />
-      <span className="studio__note">lucide exclusively · stroke 2 · color inherited</span>
+      <span className="studio__note">lucide exclusively, stroke 2, color inherited</span>
     </div>
   );
 }
@@ -223,7 +223,7 @@ function ReferenceCardPreview() {
       tag="JSX"
       title="The Signature Surface"
       accentToken="--sig-sky"
-      code={'<SurfaceCard eyebrow="Hi" title="Hello" interactive />'}
+      code={'<SurfaceCard meta="docs/anatomy.md" title="Hello" interactive />'}
       onCopied={() => toast("success", "Snippet copied")}
     />
   );
@@ -267,7 +267,7 @@ function ActionTilePreview() {
   return (
     <ActionTile
       title="Open Deck Editor"
-      subtitle="42 prompts · draft mode"
+      subtitle="42 prompts, draft mode"
       icon="SquarePen"
       kbdShortcut="D"
       onClick={() => toast("success", "Deck editor opened")}
@@ -310,7 +310,7 @@ function FormFieldPreview() {
     <FormField
       label="Postal Code"
       htmlFor="studio-zip"
-      description="5 numbers only · e.g., 79901"
+      description="5 numbers only (e.g. 79901)"
       validMessage={/^\d{5}$/.test(zip) ? "Valid ZIP" : undefined}
       error={zip !== "" && !/^\d{5}$/.test(zip) ? "Postal codes are 5 digits" : undefined}
     >
@@ -599,7 +599,7 @@ const STUDIO_EVENTS: TimelineEvent[] = [
     title: "Fireworks",
     category: "--sig-mauve-soft",
     categoryLabel: "Release",
-    icon: "Sparkles",
+    icon: "Flag",
   },
 ];
 
@@ -695,9 +695,9 @@ function ChronicleTimelinePreview() {
     <ChronicleTimeline
       label="Studio chronicle"
       releases={[
-        { tag: "v2.6.0", title: "Universal Developer Card Suite", stat: "5 archetypes · 11 accents", accentToken: "--sig-yellow" },
+        { tag: "v2.6.0", title: "Universal Developer Card Suite", stat: "5 archetypes, 11 accents", accentToken: "--sig-yellow" },
         { tag: "v2.7.0", title: "Graphs, Charts & the Timeline Manager", stat: "pack 52", accentToken: "--sig-mauve-soft" },
-        { tag: "v2.8.0", title: "The Signature Pattern Website", stat: "6 sets · 50 patterns", accentToken: "--sig-pink-bright" },
+        { tag: "v2.8.0", title: "The Signature Pattern Website", stat: "6 sets, 50 patterns", accentToken: "--sig-pink-bright" },
       ]}
     />
   );
@@ -718,7 +718,7 @@ function DataTablePreview() {
         { member: "Ana Souza", share: "$120" },
         { member: "Leo Martins", share: "$0" },
       ]}
-      caption="Studio ledger · a tiny honest table"
+      caption="Studio ledger — a tiny honest table"
     />
   );
 }
@@ -904,7 +904,6 @@ function ConfirmDialogPreview() {
 function SigWcSurfaceCardPreview() {
   return (
     <sig-surface-card
-      eyebrow="Telemetry"
       meta="wc/elements.ts"
       title="Attendance Pulse"
       accent-token="--sig-peach"
@@ -1179,10 +1178,10 @@ export function PatternStudioView({
           </div>
         )}
         {visibleSets.map((id) => (
-          <section key={id} className="studio__set" data-sig-set-section={id} aria-label={`Set ${id} · ${SET_NAMES[id]}`}>
+          <section key={id} className="studio__set" data-sig-set-section={id} aria-label={SET_NAMES[id]}>
             <header className="studio__set-head">
               <h2 className="studio__set-title">
-                SET {id} · {SET_NAMES[id]}
+                {SET_NAMES[id]}
               </h2>
               <span className="studio__set-badge">{setCount(id)} patterns</span>
             </header>

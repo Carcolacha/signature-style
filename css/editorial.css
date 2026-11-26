@@ -265,16 +265,23 @@
 .sig-prose blockquote {
   margin: var(--space-standard) 0;
   padding: var(--space-standard);
-  /* OWNER OVERRIDE (2.4.1): the quote rule moves Flamingo →
-     --sig-mauve. A blockquote IS editorial content, so the Rule of
-     Engagement reads FOR the chromatic token here — v2.4.0's Flamingo rule
-     borrowed the structural action color for a content block; the
-     owner moved it to the mauve editorial voice. */
-  border-left: 4px solid var(--sig-mauve);
+  /* OWNER OVERRIDE (2.4.1, re-voiced 4.2.0 Chunk 4): the mauve editorial
+     voice moves from the retired border-left STRIPE to the oversized
+     opening glyph below — the quote reads editorial through typography,
+     never through an accent border. */
   background: var(--bg-inset);
   border-radius: var(--radius-ui);
   color: var(--text-bright);
   font-style: italic;
+}
+.sig-prose blockquote::before {
+  content: "\201C";
+  display: block;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 2rem;
+  line-height: 1;
+  color: var(--sig-mauve);
+  margin-bottom: var(--space-tight);
 }
 .sig-prose blockquote p:last-child {
   margin-bottom: 0;
@@ -321,9 +328,10 @@
   display: flex;
   align-items: center;
   gap: var(--space-tight);
-  background: var(--bg-inset);
+  /* 4.2.0 Chunk 4: the status STRIPE retires — the tint + the leading
+     status icon carry the severity (the icon was already the voice). */
+  background: color-mix(in srgb, var(--status) 8%, var(--bg-inset));
   border: 1px solid color-mix(in srgb, var(--text-muted) 15%, transparent);
-  border-left: 4px solid var(--status);
   border-radius: var(--radius-ui);
   padding: var(--space-tight) var(--space-standard);
   color: var(--text-main);

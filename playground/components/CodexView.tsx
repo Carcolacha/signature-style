@@ -80,7 +80,7 @@ const Z_LADDER: Array<{ rung: string; token: string; value: string; usedBy: stri
   { rung: "sticky", token: "--z-sticky", value: "10", usedBy: "timeline month headers" },
   { rung: "nav", token: "--z-nav", value: "30", usedBy: "GlobalNav bar + notch" },
   { rung: "overlay", token: "--z-overlay", value: "40", usedBy: "modal backdrop scrim" },
-  { rung: "modal", token: "--z-modal", value: "50", usedBy: "EventModal · CommandPalette rung" },
+  { rung: "modal", token: "--z-modal", value: "50", usedBy: "EventModal / CommandPalette rung" },
   { rung: "toast", token: "--z-toast", value: "60", usedBy: "toast region (the zenith)" },
 ];
 
@@ -123,7 +123,7 @@ function Swatch({
       <span className="codex__swatch-name">{token}</span>
       <span className="codex__swatch-label">
         {label}
-        {isNew === true && <span className="codex__swatch-new"> · new 3.0</span>}
+        {isNew === true && <span className="codex__swatch-new"> (new 3.0)</span>}
       </span>
       <span className="codex__swatch-family" data-family={family}>
         {family}
@@ -135,7 +135,7 @@ function Swatch({
 /** One doctrine card — ProseBlock carries the prose. */
 function Doctrine({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <SurfaceCard eyebrow="Doctrine" meta="SYSTEM_PROMPT.md" title={title}>
+    <SurfaceCard meta="SYSTEM_PROMPT.md" title={title}>
       <ProseBlock>{children}</ProseBlock>
     </SurfaceCard>
   );
@@ -144,7 +144,7 @@ function Doctrine({ title, children }: { title: string; children: ReactNode }) {
 export function CodexView() {
   return (
     <div className="codex" data-testid="ai-codex">
-      <SurfaceCard eyebrow="Codex" meta="css/tokens.css" title="The Color Tokens">
+      <SurfaceCard meta="css/tokens.css" title="The Color Tokens">
         <p className="codex__note">
           37 color tokens render here — the whitelist is 50; the other 13 are spatial,
           z-index, type and motion tokens (their displays follow). The 16 chromatic
@@ -159,21 +159,21 @@ export function CodexView() {
         </div>
       </SurfaceCard>
 
-      <SurfaceCard eyebrow="Codex" meta="tokens.json · shared" title="The 8px Spatial Grid">
+      <SurfaceCard meta="tokens.json — shared contract" title="The 8px Spatial Grid">
         <div className="codex__grid-scale" data-testid="codex-grid">
           {GRID_STEPS.map((step) => (
             <div key={step.px} className="codex__grid-row">
               <span className="codex__grid-bar" style={{ width: `${String(step.px)}px` }} />
               <span className="codex__grid-label">
-                {String(step.px)}px{step.token !== undefined ? ` · ${step.token}` : ""}
+                {String(step.px)}px{step.token !== undefined ? ` — ${step.token}` : ""}
               </span>
             </div>
           ))}
         </div>
       </SurfaceCard>
 
-      <SurfaceCard eyebrow="Codex" meta="css/tokens.css · Pillar 3" title="The Z-Ladder">
-        <DataTable columns={Z_COLUMNS} rows={Z_LADDER} caption="The 5-rung z-index scale · same in both themes" />
+      <SurfaceCard meta="css/tokens.css — Pillar 3" title="The Z-Ladder">
+        <DataTable columns={Z_COLUMNS} rows={Z_LADDER} caption="The 5-rung z-index scale, same in both themes" />
       </SurfaceCard>
 
       <Doctrine title="The Token Cascade">

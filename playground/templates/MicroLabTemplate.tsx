@@ -67,12 +67,6 @@ const MICROLAB_TEMPLATE_CSS = `
   padding: var(--space-section);
   min-width: 0;
 }
-.sig-tpl-microlab__eyebrow {
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  color: var(--text-muted);
-}
 /* 1 — THE REACTION SURFACE: the state machine paints the ground.
    idle = the inset hairline card; waiting = the azure "hold" wash;
    green = the neon-green GO ground with dark ink; early = the peach
@@ -346,7 +340,6 @@ function ReactionTest(): ReactNode {
 
   return (
     <section className="sig-tpl-microlab__section cell-full" data-testid="tpl-micro-rt-section">
-      <span className="sig-tpl-microlab__eyebrow">Reaction Lab · Millisecond Test</span>
       <button
         type="button"
         className="sig-tpl-microlab__rt"
@@ -382,7 +375,6 @@ function ReactionTest(): ReactNode {
 function PromptDeck(): ReactNode {
   return (
     <section className="sig-tpl-microlab__section cell-full" data-testid="tpl-micro-deck">
-      <span className="sig-tpl-microlab__eyebrow">Discovery Deck · the fixed seed</span>
       <p style={{ margin: 0, fontSize: "0.875rem", color: "var(--text-muted)" }}>
         Four cards, dealt in order — the same prompts every visit (the
         deterministic contract). Click a card to flip it.
@@ -420,7 +412,6 @@ function WaveToy(): ReactNode {
   );
   return (
     <section className="sig-tpl-microlab__section" data-testid="tpl-micro-wave">
-      <span className="sig-tpl-microlab__eyebrow">Focus Rhythm · Waveform Toy</span>
       <div className="sig-tpl-microlab__wave-head">
         <StatusBeacon
           status={running ? tempo : "paused"}
@@ -452,7 +443,7 @@ function WaveToy(): ReactNode {
             aria-pressed={tempo === entry.id}
             onClick={() => setTempo(entry.id)}
           >
-            {entry.label} · {entry.bars}
+            {entry.label} ({entry.bars})
           </button>
         ))}
       </div>
@@ -470,7 +461,6 @@ function TempoBadge(): ReactNode {
   );
   return (
     <section className="sig-tpl-microlab__section" data-testid="tpl-micro-badge">
-      <span className="sig-tpl-microlab__eyebrow">Session Tag · click to cycle</span>
       <div style={{ display: "flex", alignItems: "center", gap: "var(--space-standard)", flexWrap: "wrap" }}>
         <SigBadge colorToken={stop.token} label={stop.label} />
         <span style={{ fontSize: "0.8125rem", color: "var(--text-muted)" }}>

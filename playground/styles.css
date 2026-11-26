@@ -757,7 +757,6 @@
   color: var(--text-muted);
   background: transparent;
   border: 1px solid color-mix(in srgb, var(--text-muted) 15%, transparent);
-  border-left: 2px solid transparent;
   border-radius: var(--radius-ui);
   cursor: pointer;
 }
@@ -768,9 +767,11 @@
 }
 
 .studio__set-link[aria-pressed="true"] {
+  /* 4.2.0 Chunk 4: the rail retires — pressed reads through the ground
+     + the weight (the focus ring stays for keyboards). */
   color: var(--text-main);
   background: var(--bg-inset);
-  border-left-color: var(--color-cake-primary);
+  font-weight: 600;
 }
 
 .studio__set-link:focus-visible {

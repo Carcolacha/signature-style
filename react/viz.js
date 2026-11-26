@@ -50,7 +50,7 @@ export function StatRing({ value, colorToken, size = "md", strokeWidth = 8, show
         // The bare dial (pre-3.0.0 consumers): svg direct, nothing new.
         return ring;
     }
-    return (_jsxs("div", { className: "sig-ring", "data-expanded": detail || undefined, children: [_jsx("div", { className: "sig-ring__dial", style: { "--ring-size": `${px}px` }, onClick: () => setDetail((current) => !current), children: ring }), _jsx("div", { className: "sig-ring__detail", "data-open": detail || undefined, children: _jsxs("div", { className: "sig-ring__detail-inner", children: [clamped, "% \u00B7 ", numerator, " / ", total, " ", unit ?? ""] }) })] }));
+    return (_jsxs("div", { className: "sig-ring", "data-expanded": detail || undefined, children: [_jsx("div", { className: "sig-ring__dial", style: { "--ring-size": `${px}px` }, onClick: () => setDetail((current) => !current), children: ring }), _jsx("div", { className: "sig-ring__detail", "data-open": detail || undefined, children: _jsxs("div", { className: "sig-ring__detail-inner", children: [clamped, "% (", numerator, " / ", total, " ", unit ?? "", ")"] }) })] }));
 }
 /**
  * The PURE geometry helper — data in, viewBox points out. No DOM, no

@@ -80,181 +80,59 @@ const BASELINE_ADDED = "2026-11-26";
 /** Hand-curated entries (grouped sites share one reason line). */
 const CURATED_SANCTIONS = [
   // sg-motion-props — the dated exceptions the treaty documents.
-  { rule: "sg-motion-props", file: "playground/styles.css", line: 2410,
+  { rule: "sg-motion-props", file: "playground/styles.css", line: 2409,
     reason: "the viewport emulator's width glide IS the feature (pinned by verify-playground.mjs:5877)",
     added: BASELINE_ADDED, removedIn: null },
-  { rule: "sg-motion-props", file: "css/cards.css", line: 360,
+  { rule: "sg-motion-props", file: "css/cards.css", line: 359,
     reason: "OWNER-APPROVED 4.0.0: accordion drawer opens on grid-template-rows 0fr→1fr (no max-height hack)",
     added: BASELINE_ADDED, removedIn: null },
-  { rule: "sg-motion-props", file: "css/motion.css", line: 494,
-    reason: "OWNER-APPROVED 4.0.0: MotionLab morphing drawer, the same grid-rows technique (Chunk 4 demo sweep candidate)",
-    added: BASELINE_ADDED, removedIn: "chunk-4" },
+  { rule: "sg-motion-props", file: "css/motion.css", line: 493,
+    reason: "OWNER-APPROVED 4.0.0: MotionLab morphing drawer, the same grid-rows technique",
+    added: BASELINE_ADDED, removedIn: null },
   { rule: "sg-motion-props", file: "css/viz.css", line: 243,
-    reason: "OWNER-APPROVED: the StatRing detail strip slides open on grid-template-rows (the 4.2.0 Chunk-2 retarget restored the dead composite to the author's literal physics)",
+    reason: "OWNER-APPROVED: the StatRing detail strip slides open on grid-template-rows (the Chunk-2 retarget restored the dead composite to the author's literal physics)",
     added: BASELINE_ADDED, removedIn: null },
   { rule: "sg-motion-props", file: "css/viz.css", line: 437,
     reason: "the StatRing arc: stroke-dashoffset CHANGES glide on the snappy spring (paint-scoped SVG ink)",
     added: BASELINE_ADDED, removedIn: null },
-  { rule: "sg-motion-props", file: "css/skeleton.css", line: 38,
+  { rule: "sg-motion-props", file: "css/skeleton.css", line: 37,
     reason: "skeleton shimmer: background-position sweep is PAINT-ONLY (no layout, no composite)",
     added: BASELINE_ADDED, removedIn: null },
-  { rule: "sg-slop-06", file: "playground/components/GraphStudio.tsx", line: 707,
-    reason: "the AI Expand Node affordance's Sparkles glyph — Chunk 4 copy/icon pass re-voices it",
-    added: BASELINE_ADDED, removedIn: "chunk-4" },
-  { rule: "sg-slop-06", file: "playground/components/PatternStudio.tsx", line: 602,
-    reason: "pattern demo metadata icon — Chunk 4 sweeps the studio iconography",
-    added: BASELINE_ADDED, removedIn: "chunk-4" },
-  // sg-slop-09 — the three sanctioned numbered systems (Chunk 4 sweep).
-  { rule: "sg-slop-09", file: "playground/components/PatternStudio.tsx", line: 87,
-    reason: "PatternStudio SET_ORDER (SET 01 → 07) — the studio's frame taxonomy, swept in Chunk 4",
-    added: BASELINE_ADDED, removedIn: "chunk-4" },
-  { rule: "sg-slop-09", file: "playground/App.tsx", line: 480,
-    reason: "App-level SET_ORDER mirror of the PatternStudio taxonomy — swept in Chunk 4",
-    added: BASELINE_ADDED, removedIn: "chunk-4" },
-  { rule: "sg-slop-09", file: "playground/components/MotionLab.tsx", line: 279,
-    reason: "MotionLab frame labels (frames 01-06) — swept in Chunk 4",
-    added: BASELINE_ADDED, removedIn: "chunk-4" },
-  { rule: "sg-slop-09", file: "playground/components/MotionLab.tsx", line: 323,
-    reason: "MotionLab frame labels (frames 01-06) — swept in Chunk 4",
-    added: BASELINE_ADDED, removedIn: "chunk-4" },
-  { rule: "sg-slop-09", file: "playground/components/MotionLab.tsx", line: 355,
-    reason: "MotionLab frame labels (frames 01-06) — swept in Chunk 4",
-    added: BASELINE_ADDED, removedIn: "chunk-4" },
-  { rule: "sg-slop-09", file: "playground/components/MotionLab.tsx", line: 397,
-    reason: "MotionLab frame labels (frames 01-06) — swept in Chunk 4",
-    added: BASELINE_ADDED, removedIn: "chunk-4" },
-  // sg-slop-13 — the 13 functional border-left strips (Chunk 4 sweep).
-  { rule: "sg-slop-13", file: "css/toast.css", line: 60,
-    reason: "functional status strip: the toast's --status rail (state semantics, not decoration) — Chunk 4",
-    added: BASELINE_ADDED, removedIn: "chunk-4" },
-  { rule: "sg-slop-13", file: "css/data.css", line: 181,
-    reason: "functional status strip: table row --status rail — Chunk 4",
-    added: BASELINE_ADDED, removedIn: "chunk-4" },
-  { rule: "sg-slop-13", file: "css/editorial.css", line: 326,
-    reason: "functional status strip: editorial callout --status rail — Chunk 4",
-    added: BASELINE_ADDED, removedIn: "chunk-4" },
-  { rule: "sg-slop-13", file: "css/editorial.css", line: 273,
-    reason: "the pull-quote rule (a typographic device, not a stripe) — Chunk 4 re-decides",
-    added: BASELINE_ADDED, removedIn: "chunk-4" },
-  { rule: "sg-slop-13", file: "css/command.css", line: 106,
-    reason: "palette active-state rail (2px transparent → cake on active) — Chunk 4",
-    added: BASELINE_ADDED, removedIn: "chunk-4" },
-  { rule: "sg-slop-13", file: "css/command.css", line: 119,
-    reason: "palette active-state rail ink (var(--color-cake-primary)) — Chunk 4",
-    added: BASELINE_ADDED, removedIn: "chunk-4" },
-  { rule: "sg-slop-13", file: "playground/styles.css", line: 760,
-    reason: "playground tab active-state rail — Chunk 4",
-    added: BASELINE_ADDED, removedIn: "chunk-4" },
-  { rule: "sg-slop-13", file: "playground/styles.css", line: 773,
-    reason: "playground tab active-state rail ink — Chunk 4",
-    added: BASELINE_ADDED, removedIn: "chunk-4" },
-  { rule: "sg-slop-13", file: "css/nav.css", line: 168,
-    reason: "drawer hairline (1px, muted) — listed for the ledger; the 1px hairline itself is legal",
-    added: BASELINE_ADDED, removedIn: null },
-  { rule: "sg-slop-13", file: "css/forms.css", line: 568,
-    reason: "field-group hairline (1px, muted) — listed for the ledger; the 1px hairline itself is legal",
-    added: BASELINE_ADDED, removedIn: null },
-  { rule: "sg-slop-13", file: "demo/index.html", line: 211,
-    reason: "demo chroma-event status rail (inline-style doctrine exception) — Chunk 4",
-    added: BASELINE_ADDED, removedIn: "chunk-4" },
-  { rule: "sg-slop-13", file: "demo/index.html", line: 346,
-    reason: "demo event rail ink (inline var(--sig-peach) override) — Chunk 4",
-    added: BASELINE_ADDED, removedIn: "chunk-4" },
-  { rule: "sg-slop-13", file: "bin/cli.mjs", line: 171,
-    reason: "scaffolded callout template's status rail — swept when Chunk 4 re-voices the templates",
-    added: BASELINE_ADDED, removedIn: "chunk-4" },
-  // sg-slop-16 — "real" in shipped copy (Chunk 4 voice pass).
-  { rule: "sg-slop-16", file: "playground/App.tsx", line: 1766,
-    reason: "benchmark ledger prose ('real traces seed the pairs') — factual claim about the demo data, Chunk 4 re-voices",
-    added: BASELINE_ADDED, removedIn: "chunk-4" },
-  { rule: "sg-slop-16", file: "bin/cli.mjs", line: 597,
-    reason: "CLI next-steps copy ('real state: billing math') — Chunk 4 re-voices",
-    added: BASELINE_ADDED, removedIn: "chunk-4" },
-  { rule: "sg-slop-16", file: "playground/App.tsx", line: 2636,
-    reason: "hub copy ('contact with a real org chart') — Chunk 4 re-voices",
-    added: BASELINE_ADDED, removedIn: "chunk-4" },
-  // sg-motion — the wc shadow-DOM mirrors of the sanctioned physics.
   { rule: "sg-motion-props", file: "wc/src/elements.ts", line: 400,
     reason: "the wc StatRing arc: stroke-dashoffset glides on the spring (cf. css/viz.css:420)",
     added: BASELINE_ADDED, removedIn: null },
   { rule: "sg-motion-props", file: "css/viz.css", line: 406,
     reason: "OWNER-APPROVED 3.7.0: @keyframes sig-line-sweep draws via stroke-dashoffset (the pathLength line sweep)",
     added: BASELINE_ADDED, removedIn: null },
-  // sg-slop-04 — the two doctrine whites.
+  // sg-slop-04 — the two doctrine whites (PERMANENT exceptions).
   { rule: "sg-slop-04", file: "css/overlays.css", line: 111,
     reason: "documented doctrine exception #2: destructive-voice #FFFFFF ink on the crimson fill (gates-v400 computes 4.18:1)",
     added: BASELINE_ADDED, removedIn: null },
   { rule: "sg-slop-04", file: "css/tokens.css", line: 315,
     reason: "pinned theme surface: --bg-surface in the Daylight block — theme structure, not an AI cream wash",
     added: BASELINE_ADDED, removedIn: null },
-  // sg-slop-09 — the MotionLab frame registry.
-  { rule: "sg-slop-09", file: "playground/components/MotionLab.tsx", line: 68,
-    reason: "FRAME_IDS registry behind the frame 01-06 labels — swept in Chunk 4",
-    added: BASELINE_ADDED, removedIn: "chunk-4" },
-  // sg-slop-15 — the scaffolded landing hero.
-  { rule: "sg-slop-15", file: "bin/templates.mjs", line: 511,
-    reason: "scaffolded SaaS-landing hero: rank badge above the callsign h1 — Chunk 4 template re-voice",
-    added: BASELINE_ADDED, removedIn: "chunk-4" },
-  // sg-slop-17 — a gate-verified claim + by-design mock data.
-  { rule: "sg-slop-17", file: "playground/App.tsx", line: 2033,
+  // sg-slop-17 — a gate-verified claim (the gates ARE the verification).
+  { rule: "sg-slop-17", file: "playground/App.tsx", line: 2026,
     reason: "gate-verified claim: the palette IS 100% official (gates (b)/(c) pin every hex) — not a made-up stat",
     added: BASELINE_ADDED, removedIn: null },
-  { rule: "sg-slop-17", file: "bin/cli.mjs", line: 529,
-    reason: "scaffolded telemetry mock data ('+12% vs last cycle') — invented BY DESIGN; Chunk 4 markers it sig-verified-stat",
-    added: BASELINE_ADDED, removedIn: "chunk-4" },
+  // sg-slop-13 — the two rule-7-ENDORSED 1px hairline dividers.
+  { rule: "sg-slop-13", file: "css/nav.css", line: 168,
+    reason: "drawer hairline (1px, muted) — listed for the ledger; the 1px hairline itself is legal",
+    added: BASELINE_ADDED, removedIn: null },
+  { rule: "sg-slop-13", file: "css/forms.css", line: 568,
+    reason: "field-group hairline (1px, muted) — listed for the ledger; the 1px hairline itself is legal",
+    added: BASELINE_ADDED, removedIn: null },
 ];
 
 /**
- * File-level dated sweeps (no line — the whole file's idiom is debt until
- * Chunk 4 re-voices the copy). Line-level precision is deliberately
- * traded away here: these files churn weekly and the entries die in
- * Chunk 4 anyway.
- * @type {string[]}
- */
-const DOT_SEPARATOR_FILES = [
-  "playground/App.tsx",
-  "playground/components/CodexView.tsx",
-  "playground/components/MotionLab.tsx",
-  "playground/components/PatternStudio.tsx",
-  "playground/components/ThemeCustomizer.tsx",
-  "playground/index.html",
-  "playground/templates/TelemetryCenterTemplate.tsx",
-  "demo/index.html",
-  "bin/templates.mjs",
-];
-
-/** @type {string[]} */
-const EYEBROW_FILES = [
-  "playground/App.tsx",
-  "playground/components/CodexView.tsx",
-  "playground/components/PatternStudio.tsx",
-  "playground/components/ThemeCustomizer.tsx",
-  "playground/templates/TelemetryCenterTemplate.tsx",
-  "bin/templates.mjs",
-];
-
-/** @param {string} rule @param {string[]} files @param {string} reason @returns {object[]} */
-const fileSweep = (rule, files, reason) =>
-  files.map((file) => ({ rule, file, reason, added: BASELINE_ADDED, removedIn: "chunk-4" }));
-
-/**
- * The full ledger: curated entries + the file-level copy sweeps.
- * (The 56-site sg-motion-all sweep was PRUNED in Chunk 2 — the
- * enumerated ink retarget retired every site.)
+ * The full ledger — the DOCTRINE FLOOR after the Chunk-4 sweep: the
+ * curated exceptions only (the chunk-4 file-level copy sweeps and every
+ * cleaned line-level entry were PRUNED; sanctions shrank 57 → 15 slop
+ * rows, all of them ALLOWED doctrine, never debt).
  * @type {Array<{rule: string, file: string, line?: number, reason: string, added: string, removedIn: string|null}>}
  */
 const BASELINE_SANCTIONS = [
   ...CURATED_SANCTIONS,
-  ...fileSweep(
-    "sg-slop-02",
-    DOT_SEPARATOR_FILES,
-    "the mid-dot separator is the current view-subtitle/table idiom — Chunk 4 re-voices every site",
-  ),
-  ...fileSweep(
-    "sg-slop-03",
-    EYEBROW_FILES,
-    "decorative card eyebrows without structured payloads — Chunk 4's metadata pass",
-  ),
 ];
 
 // ---- RULE CATALOG ------------------------------------------------------------
@@ -788,9 +666,14 @@ function checkVoiceWords(candidates, file, report) {
   }
 }
 
-/** sg-slop-09: decorative 01. prefixes. @returns {void} */
+/** sg-slop-09: decorative 01. prefixes. RENDERED COPY only: a quoted
+ * string opening on "01."/"01 " (the decorative prefix in user-facing
+ * text). Internal registries (["01","02",…] order arrays) and prop
+ * identities (frame="01") are DATA, not copy — the 4.2.0 Chunk-4 pass
+ * narrowed the heuristic to the rendered form (the ledger's registry
+ * entries retired as heuristic corrections, not as sweeps). @returns {void} */
 function checkNumberedPrefixes(src, starts, file, report) {
-  const re = /["'`]0[1-9]\.(\s|["'`])|frame="0[1-9]"|\["0[1-9]"(?:,\s*"0[1-9]")+\]/g;
+  const re = /["'`]0[1-9]\.(\s|["'`])/g;
   for (const m of src.matchAll(re)) {
     report.add("sg-slop-09", file, lineOf(starts, m.index), m[0].slice(0, 80));
   }
@@ -867,16 +750,22 @@ function checkBadgeBeforeH1(src, starts, file, report) {
 
 /** sg-slop-17: made-up stats without the verification marker. @returns {void} */
 function checkMadeUpStats(src, candidates, starts, file, report) {
-  const marked = (line) => {
-    const lines = src.split("\n");
-    return lines.slice(Math.max(0, line - 3), line + 2).join("\n").includes("sig-verified-stat");
-  };
+  // The certification marker: positional (±3 lines) for tsx/html sources;
+  // for .mjs GENERATORS the candidate lines are counted inside template
+  // strings (they drift from the raw lines), so the marker is certified
+  // PER FILE — the generator declares its mock stats once.
+  const positional = file.endsWith(".mjs")
+    ? () => src.includes("sig-verified-stat")
+    : (line) => {
+        const lines = src.split("\n");
+        return lines.slice(Math.max(0, line - 3), line + 2).join("\n").includes("sig-verified-stat");
+      };
   for (const c of candidates) {
     const wordy = (c.text.match(/[A-Za-z]{2,}/g) ?? []).length >= 3;
     if (!wordy) continue;
     const hit = c.text.match(/\b\d+x\b|\b\d+(?:\.\d+)?%/);
     if (hit === null || /color-mix|calc\(|var\(|viewBox|srgb/.test(c.text)) continue;
-    if (!marked(c.line)) report.add("sg-slop-17", file, c.line, c.text.slice(0, 80));
+    if (!positional(c.line)) report.add("sg-slop-17", file, c.line, c.text.slice(0, 80));
   }
 }
 

@@ -283,14 +283,14 @@ interface MatchRow {
 }
 
 const MATCH_ROWS: MatchRow[] = [
-  { match: "Ranked · Skyline Circuit", map: "Skyline Circuit", kda: "24 / 8 / 16", duration: "34:12", result: "Win" },
-  { match: "Ranked · Delta Basin", map: "Delta Basin", kda: "11 / 9 / 21", duration: "41:03", result: "Win" },
-  { match: "Ranked · Foundry Row", map: "Foundry Row", kda: "9 / 14 / 7", duration: "22:48", result: "Loss" },
-  { match: "Ranked · Meridian Gardens", map: "Meridian Gardens", kda: "18 / 6 / 24", duration: "29:37", result: "Win" },
-  { match: "Ranked · Skyline Circuit", map: "Skyline Circuit", kda: "7 / 12 / 11", duration: "26:20", result: "Loss" },
-  { match: "Ranked · Ion Refinery", map: "Ion Refinery", kda: "21 / 7 / 13", duration: "31:55", result: "Win" },
-  { match: "Ranked · Delta Basin", map: "Delta Basin", kda: "15 / 10 / 18", duration: "36:44", result: "Win" },
-  { match: "Ranked · Foundry Row", map: "Foundry Row", kda: "12 / 11 / 9", duration: "24:02", result: "Loss" },
+  { match: "Ranked", map: "Skyline Circuit", kda: "24 / 8 / 16", duration: "34:12", result: "Win" },
+  { match: "Ranked", map: "Delta Basin", kda: "11 / 9 / 21", duration: "41:03", result: "Win" },
+  { match: "Ranked", map: "Foundry Row", kda: "9 / 14 / 7", duration: "22:48", result: "Loss" },
+  { match: "Ranked", map: "Meridian Gardens", kda: "18 / 6 / 24", duration: "29:37", result: "Win" },
+  { match: "Ranked", map: "Skyline Circuit", kda: "7 / 12 / 11", duration: "26:20", result: "Loss" },
+  { match: "Ranked", map: "Ion Refinery", kda: "21 / 7 / 13", duration: "31:55", result: "Win" },
+  { match: "Ranked", map: "Delta Basin", kda: "15 / 10 / 18", duration: "36:44", result: "Win" },
+  { match: "Ranked", map: "Foundry Row", kda: "12 / 11 / 9", duration: "24:02", result: "Loss" },
 ];
 
 const MATCH_COLUMNS: DataTableColumn[] = [
@@ -315,13 +315,13 @@ const RESULT_TOKENS: Record<MatchRow["result"], "--sig-mint" | "--sig-crimson"> 
 function PlayerSummary(): ReactNode {
   return (
     <div className="span-12">
-      <SurfaceCard eyebrow="Player Summary" meta="competitive/analytics" title="Season standings" interactive>
+      <SurfaceCard meta="competitive/analytics" title="Season standings" interactive>
         <div className="sig-tpl-telemetry__hero">
           <div className="sig-tpl-telemetry__id" data-testid="tpl-tele-player">
             <SigBadge colorToken={PLAYER.rankToken} label={PLAYER.rank} />
             <span className="sig-tpl-telemetry__callsign">{PLAYER.callsign}</span>
             <span className="sig-tpl-telemetry__rating">
-              Rating <strong><AnimatedNumber value={PLAYER.rating} /></strong> · {PLAYER.ratingDelta}
+              Rating <strong><AnimatedNumber value={PLAYER.rating} /></strong>, {PLAYER.ratingDelta}
             </span>
           </div>
           <div className="sig-tpl-telemetry__ring-cell" data-testid="tpl-tele-winrate">
@@ -332,7 +332,7 @@ function PlayerSummary(): ReactNode {
               size="md"
               strokeWidth={8}
             />
-            <span className="sig-tpl-telemetry__ring-label">Win rate · 128px</span>
+            <span className="sig-tpl-telemetry__ring-label">Win rate (128px dial)</span>
           </div>
         </div>
       </SurfaceCard>
@@ -346,7 +346,7 @@ function RoleMastery(): ReactNode {
   return (
     <>
       <div className="span-7">
-        <SurfaceCard eyebrow="Mastery" meta="charts/roles" title="Role performance" interactive>
+        <SurfaceCard meta="charts/roles" title="Role performance" interactive>
           <BarChart
             data={ROLE_MASTERY.map((role) => ({
               label: role.label,
@@ -359,7 +359,7 @@ function RoleMastery(): ReactNode {
         </SurfaceCard>
       </div>
       <div className="span-5">
-        <SurfaceCard eyebrow="Meters" meta="charts/roles" title="Role fill" interactive>
+        <SurfaceCard meta="charts/roles" title="Role fill" interactive>
           <div className="sig-tpl-telemetry__meters" data-testid="tpl-tele-roles">
             {ROLE_MASTERY.map((role) => (
               <ProgressBar
@@ -381,7 +381,7 @@ function RoleMastery(): ReactNode {
 function RatingMomentum(): ReactNode {
   return (
     <div className="span-12">
-      <SurfaceCard eyebrow="Momentum" meta="charts/rating" title="Rating — last 12 sessions" interactive>
+      <SurfaceCard meta="charts/rating" title="Rating — last 12 sessions" interactive>
         <AreaChart
           points={MOMENTUM_POINTS}
           colorToken="--sig-azure"
@@ -417,7 +417,7 @@ function MatchLedger(): ReactNode {
 
   return (
     <div className="span-12">
-      <SurfaceCard eyebrow="Ledger" meta="data/matches" title="Match history" interactive>
+      <SurfaceCard meta="data/matches" title="Match history" interactive>
         <div className="sig-tpl-telemetry__filter">
           <Input
             type="search"
@@ -434,7 +434,7 @@ function MatchLedger(): ReactNode {
         <DataTable
           columns={MATCH_COLUMNS}
           rows={filteredRows}
-          caption="Match history ledger · filtered live by the input above"
+          caption="Match history ledger — filtered live by the input above"
         />
       </SurfaceCard>
     </div>
@@ -507,9 +507,9 @@ export default function TelemetryCenterTemplate() {
   <main class="tpl">
     <section class="card hero">
       <div>
-        <span class="badge">Diamond II</span>
         <h1 class="callsign">VEKTOR-9</h1>
-        <p class="muted num">Rating <strong style="color: var(--text-main);">2418</strong> · +86 this week</p>
+        <p><span class="badge">Diamond II</span></p>
+        <p class="muted num">Rating <strong style="color: var(--text-main);">2418</strong>, +86 this week</p>
       </div>
       <div style="text-align: center;">
         <svg width="128" height="128" viewBox="0 0 128 128" role="img" aria-label="Win rate 58%">
@@ -518,7 +518,7 @@ export default function TelemetryCenterTemplate() {
             stroke-dasharray="203.5 147.4" transform="rotate(-90 64 64)" />
           <text x="64" y="72" text-anchor="middle" fill="var(--text-bright)" font-size="28" font-weight="600">58%</text>
         </svg>
-        <p class="muted">Win rate · 128px</p>
+        <p class="muted">Win rate (128px dial)</p>
       </div>
     </section>
     <section class="card span7">
@@ -556,14 +556,14 @@ export default function TelemetryCenterTemplate() {
       <table>
         <thead><tr><th>Match</th><th>Score / KDA</th><th>Duration</th><th>Result</th></tr></thead>
         <tbody>
-          <tr><td>Ranked · Skyline Circuit</td><td class="num">24 / 8 / 16</td><td class="num">34:12</td><td class="win">Win</td></tr>
-          <tr><td>Ranked · Delta Basin</td><td class="num">11 / 9 / 21</td><td class="num">41:03</td><td class="win">Win</td></tr>
-          <tr><td>Ranked · Foundry Row</td><td class="num">9 / 14 / 7</td><td class="num">22:48</td><td class="loss">Loss</td></tr>
-          <tr><td>Ranked · Meridian Gardens</td><td class="num">18 / 6 / 24</td><td class="num">29:37</td><td class="win">Win</td></tr>
-          <tr><td>Ranked · Skyline Circuit</td><td class="num">7 / 12 / 11</td><td class="num">26:20</td><td class="loss">Loss</td></tr>
-          <tr><td>Ranked · Ion Refinery</td><td class="num">21 / 7 / 13</td><td class="num">31:55</td><td class="win">Win</td></tr>
-          <tr><td>Ranked · Delta Basin</td><td class="num">15 / 10 / 18</td><td class="num">36:44</td><td class="win">Win</td></tr>
-          <tr><td>Ranked · Foundry Row</td><td class="num">12 / 11 / 9</td><td class="num">24:02</td><td class="loss">Loss</td></tr>
+          <tr><td>Ranked</td><td class="num">24 / 8 / 16</td><td class="num">34:12</td><td class="win">Win</td></tr>
+          <tr><td>Ranked</td><td class="num">11 / 9 / 21</td><td class="num">41:03</td><td class="win">Win</td></tr>
+          <tr><td>Ranked</td><td class="num">9 / 14 / 7</td><td class="num">22:48</td><td class="loss">Loss</td></tr>
+          <tr><td>Ranked</td><td class="num">18 / 6 / 24</td><td class="num">29:37</td><td class="win">Win</td></tr>
+          <tr><td>Ranked</td><td class="num">7 / 12 / 11</td><td class="num">26:20</td><td class="loss">Loss</td></tr>
+          <tr><td>Ranked</td><td class="num">21 / 7 / 13</td><td class="num">31:55</td><td class="win">Win</td></tr>
+          <tr><td>Ranked</td><td class="num">15 / 10 / 18</td><td class="num">36:44</td><td class="win">Win</td></tr>
+          <tr><td>Ranked</td><td class="num">12 / 11 / 9</td><td class="num">24:02</td><td class="loss">Loss</td></tr>
         </tbody>
       </table>
       <p style="font-size: 0.75rem; color: var(--text-muted-soft);">Static mirror — the React blueprint filters these rows live.</p>
@@ -660,12 +660,6 @@ const MICROLAB_TEMPLATE_CSS = \`
   border-radius: var(--radius-card);
   padding: var(--space-section);
   min-width: 0;
-}
-.sig-tpl-microlab__eyebrow {
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  color: var(--text-muted);
 }
 /* 1 — THE REACTION SURFACE: the state machine paints the ground.
    idle = the inset hairline card; waiting = the azure "hold" wash;
@@ -940,7 +934,6 @@ function ReactionTest(): ReactNode {
 
   return (
     <section className="sig-tpl-microlab__section cell-full" data-testid="tpl-micro-rt-section">
-      <span className="sig-tpl-microlab__eyebrow">Reaction Lab · Millisecond Test</span>
       <button
         type="button"
         className="sig-tpl-microlab__rt"
@@ -976,7 +969,6 @@ function ReactionTest(): ReactNode {
 function PromptDeck(): ReactNode {
   return (
     <section className="sig-tpl-microlab__section cell-full" data-testid="tpl-micro-deck">
-      <span className="sig-tpl-microlab__eyebrow">Discovery Deck · the fixed seed</span>
       <p style={{ margin: 0, fontSize: "0.875rem", color: "var(--text-muted)" }}>
         Four cards, dealt in order — the same prompts every visit (the
         deterministic contract). Click a card to flip it.
@@ -1014,7 +1006,6 @@ function WaveToy(): ReactNode {
   );
   return (
     <section className="sig-tpl-microlab__section" data-testid="tpl-micro-wave">
-      <span className="sig-tpl-microlab__eyebrow">Focus Rhythm · Waveform Toy</span>
       <div className="sig-tpl-microlab__wave-head">
         <StatusBeacon
           status={running ? tempo : "paused"}
@@ -1046,7 +1037,7 @@ function WaveToy(): ReactNode {
             aria-pressed={tempo === entry.id}
             onClick={() => setTempo(entry.id)}
           >
-            {entry.label} · {entry.bars}
+            {entry.label} ({entry.bars})
           </button>
         ))}
       </div>
@@ -1064,7 +1055,6 @@ function TempoBadge(): ReactNode {
   );
   return (
     <section className="sig-tpl-microlab__section" data-testid="tpl-micro-badge">
-      <span className="sig-tpl-microlab__eyebrow">Session Tag · click to cycle</span>
       <div style={{ display: "flex", alignItems: "center", gap: "var(--space-standard)", flexWrap: "wrap" }}>
         <SigBadge colorToken={stop.token} label={stop.label} />
         <span style={{ fontSize: "0.8125rem", color: "var(--text-muted)" }}>
@@ -1157,7 +1147,6 @@ export default function MicroLabTemplate() {
 <body>
   <main class="tpl">
     <section class="card full">
-      <span class="eyebrow">Reaction Lab · Millisecond Test</span>
       <div class="rt">
         <span class="rt-word">Click to start</span>
         <span class="muted">The surface turns green after a 1–3 second hold — click the instant it flips. (Static mirror: the idle phase; the React blueprint owns the state machine.)</span>
@@ -1171,7 +1160,6 @@ export default function MicroLabTemplate() {
       </div>
     </section>
     <section class="card full">
-      <span class="eyebrow">Discovery Deck · the fixed seed</span>
       <div class="deck">
         <article class="flip">
           <span class="tag">Prompt 01</span>
@@ -1200,7 +1188,6 @@ export default function MicroLabTemplate() {
       </div>
     </section>
     <section class="card">
-      <span class="eyebrow">Focus Rhythm · Waveform Toy</span>
       <div class="wave-head"><span class="dot"></span><span class="muted">Focus rhythm — 16 bands</span></div>
       <div class="bars" role="img" aria-label="Focus rhythm waveform">
         <span class="bar" style="height: 40%;"></span><span class="bar" style="height: 68%;"></span>
@@ -1213,13 +1200,12 @@ export default function MicroLabTemplate() {
         <span class="bar" style="height: 38%;"></span><span class="bar" style="height: 58%;"></span>
       </div>
       <div class="tempo">
-        <button aria-pressed="false">Calm · 8</button>
-        <button aria-pressed="true">Focus · 16</button>
-        <button aria-pressed="false">Peak · 24</button>
+        <button aria-pressed="false">Calm (8 bars)</button>
+        <button aria-pressed="true">Focus (16 bars)</button>
+        <button aria-pressed="false">Peak (24 bars)</button>
       </div>
     </section>
     <section class="card">
-      <span class="eyebrow">Session Tag · the shared stop</span>
       <p class="muted">The beacon and the wave share the Focus stop in the React blueprint — the static mirror bakes it.</p>
       <div class="tempo">
         <button aria-pressed="false">Calm</button>

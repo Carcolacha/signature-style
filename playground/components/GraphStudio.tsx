@@ -657,7 +657,7 @@ export function GraphStudioView({
           </button>
         </div>
         <span className="graph-studio__count" data-testid="studio-count">
-          Nodes {graph.length} · Edges {edgeCount}
+          Nodes {graph.length}, Edges {edgeCount}
         </span>
         {hudSlot}
         {onOpenShortcuts !== undefined && (
@@ -704,7 +704,7 @@ export function GraphStudioView({
         <Button
           variant="primary"
           size="sm"
-          leftIcon="Sparkles"
+          leftIcon="Lightbulb"
           data-testid="studio-ai-expand"
           disabled={selectedNode === null}
           onClick={expandSelection}
