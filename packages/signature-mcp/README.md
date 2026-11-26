@@ -33,7 +33,7 @@ npm install
 npm run build      # tsc strict → dist/server.js + dist/server.d.ts
 ```
 
-## The four tools
+## The five tools
 
 ### `inspect_layout`
 
@@ -81,6 +81,28 @@ Returns `violations` (shadows OUTSIDE sanction) + `sanctionedCount`.
 | Param | Type | Default | Notes |
 |---|---|---|---|
 | `url` | string | `http://localhost:5173` | Any absolute URL |
+
+### `audit_motion`
+
+Operationalizes the **motion treaty at runtime**: sweeps every element (light
+DOM **plus every shadow root**), collects `document.getAnimations()`
+(pseudo-elements included), then synthetically **hovers and focuses** each
+interactive element (`button`, `a`, `[role=button]`, `input`,
+`.sig-surface-card--interactive`, budgeted at 150 hovers / 20s) to wake
+`:hover`/`:focus` transitions, re-collects, and classifies every
+animation/transition target through its keyframes + computed
+`transition-property`/`animation-name` against the **composited allowlist**
+(`transform` / `opacity` / `clip-path` / registered `--sig-*` custom
+properties). Idle `0s` transitions (invalid shorthands) are inert and
+skipped. Returns `{ swept, animationsChecked, hovered, violations:
+[{selectorChain, property, source}] }` — violations are the animated
+properties OUTSIDE sanction.
+
+| Param | Type | Default | Notes |
+|---|---|---|---|
+| `url` | string | `http://localhost:5173` | Any absolute URL |
+| `selectors` | string[] | — | Extra selectors treated as sanctioned (merged into the default set) |
+| `sanctioned` | string[] | e1 hooks + `.sig-surface-card--interactive` + the dated motion baselines (skeleton, beacon, the grid-rows drawers, the fill physics, the emulator stage) | Override the sanctioned selector list |
 
 ### `capture_viewport_matrix`
 
@@ -171,7 +193,7 @@ CLI equivalent: `opencode mcp add visual-cortex -- node <abs>/packages/signature
 
 The repo-root gate `npm run verify:mcp` builds this package, spawns
 `dist/server.js`, and speaks raw JSON-RPC over stdio
-(initialize → tools/list → tools/call × 4), asserting: exactly the FOUR
+(initialize → tools/list → tools/call × 5), asserting: exactly the FIVE
 tools are listed; `inspect_layout` returns ≥ 20 real hits;
 `audit_contrast` returns a pass/fail summary; `audit_e1_shadows` returns
 sanctioned + violations arrays; `capture_viewport_matrix` returns 4 written

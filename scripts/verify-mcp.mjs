@@ -11,10 +11,10 @@
  *
  *   initialize → tools/list → tools/call inspect_layout
  *   → tools/call audit_contrast → tools/call audit_e1_shadows
- *   → tools/call capture_viewport_matrix
+ *   → tools/call audit_motion → tools/call capture_viewport_matrix
  *
  * Asserts:
- *   (s1) tools/list contains EXACTLY the four tools;
+ *   (s1) tools/list contains EXACTLY the five tools;
  *   (s2) inspect_layout returns ≥ 20 hits with real area (≥ 1
  *        .sig-surface-card with width>0 && height>0);
  *   (s2b) the studio zero-react proof (carried from 3.4.0): inspecting
@@ -33,6 +33,8 @@
  *        failCount and ≥ 1 measured element;
  *   (s4) audit_e1_shadows returns sanctionedCount ≥ 1 and a violations
  *        array;
+ *   (s4b) audit_motion returns swept ≥ 1, animationsChecked ≥ 1, a
+ *        violations array and ≥ 1 synthetic hover/focus;
  *   (s5) capture_viewport_matrix returns EXACTLY 4 paths with bytes > 0
  *        on disk.
  *
@@ -125,12 +127,12 @@ try {
   assert(init.serverInfo?.version === "3.5.0", "initialize: server version must be 3.5.0");
   rpc.notify("notifications/initialized", {});
 
-  // (s1) tools/list — exactly the four tools.
+  // (s1) tools/list — exactly the five tools.
   const tools = await rpc.call("tools/list", {});
   const names = tools.tools.map((t) => t.name).sort();
   assert(
-    JSON.stringify(names) === JSON.stringify(["audit_contrast", "audit_e1_shadows", "capture_viewport_matrix", "inspect_layout"]),
-    `tools/list expected exactly [audit_contrast, audit_e1_shadows, capture_viewport_matrix, inspect_layout], got ${JSON.stringify(names)}`,
+    JSON.stringify(names) === JSON.stringify(["audit_contrast", "audit_e1_shadows", "audit_motion", "capture_viewport_matrix", "inspect_layout"]),
+    `tools/list expected exactly [audit_contrast, audit_e1_shadows, audit_motion, capture_viewport_matrix, inspect_layout], got ${JSON.stringify(names)}`,
   );
 
   // (s2) inspect_layout — ≥ 20 hits, ≥ 1 alive .sig-surface-card.
@@ -288,6 +290,19 @@ try {
   const e1Payload = JSON.parse(e1.content[0].text);
   assert(e1Payload.sanctionedCount >= 1, "audit_e1_shadows sanctioned zero shadows — the ambient elevation contract is not rendering");
   assert(Array.isArray(e1Payload.violations), "audit_e1_shadows violations is not an array");
+
+  // (s4b) audit_motion — swept ≥ 1, animationsChecked ≥ 1, a violations
+  //        array, and ≥ 1 synthetic hover/focus triggered.
+  const motionAudit = await rpc.call("tools/call", {
+    name: "audit_motion",
+    arguments: { url: URL_TO_INSPECT },
+  });
+  assert(motionAudit.isError !== true, `audit_motion errored: ${JSON.stringify(motionAudit.content)}`);
+  const motionAuditPayload = JSON.parse(motionAudit.content[0].text);
+  assert(motionAuditPayload.swept >= 1, "audit_motion swept zero elements");
+  assert(motionAuditPayload.animationsChecked >= 1, "audit_motion checked zero animations/transitions");
+  assert(Array.isArray(motionAuditPayload.violations), "audit_motion violations is not an array");
+  assert(typeof motionAuditPayload.hovered === "number" && motionAuditPayload.hovered >= 1, "audit_motion triggered zero hover/focus states");
 
   // (s5) capture_viewport_matrix — exactly 4 paths, bytes on disk.
   const matrix = await rpc.call("tools/call", {

@@ -39,6 +39,20 @@
  *                             (shadows OUTSIDE sanction) + the
  *                             sanctioned count.
  *
+ *   audit_motion            → NEW (4.2.0). The MOTION treaty at runtime:
+ *                             sweep every element (light DOM + shadow
+ *                             roots), collect getAnimations() incl.
+ *                             pseudo-elements, hover/focus each
+ *                             interactive element to wake :hover/:focus
+ *                             transitions, re-collect, then classify
+ *                             every animation/transition target against
+ *                             the composited allowlist (transform /
+ *                             opacity / clip-path / registered --sig-*
+ *                             custom properties). Violations outside the
+ *                             sanctioned hooks + the dated motion
+ *                             baselines are reported as {selectorChain,
+ *                             property, source}.
+ *
  *   capture_viewport_matrix → NEW. For each viewport in the matrix
  *                             (default 375×812 / 768×1024 / 1440×900 /
  *                             1920×1080): set size, load + settle,
@@ -161,6 +175,37 @@ interface ShadowRow {
   shadow: string;
   allowed: boolean;
 }
+
+/** One motion finding from audit_motion. */
+interface MotionRow {
+  selectorChain: string;
+  property: string;
+  source: string;
+}
+
+/**
+ * The e1-treaty sanctioned hooks PLUS the dated motion-treaty baselines
+ * (4.2.0): the interactive elevation (Chunk 2 prunes), the paint-only
+ * skeleton shimmer, the compliant beacon ping, the owner-approved
+ * grid-rows drawers, the mandated fill physics and the emulator's width
+ * glide. (The composited allowlist itself — transform / opacity /
+ * clip-path / registered --sig-* custom properties — lives inside
+ * sweepMotion, which is serialized into the page.)
+ */
+const MOTION_BASELINE_SELECTORS = [
+  SANCTIONED_SURFACES,
+  ".sig-surface-card--interactive",
+  ".sig-skeleton",
+  ".sig-beacon",
+  ".sig-accordion__body",
+  ".sig-lab-morph",
+  ".sig-ring__detail",
+  ".sig-progress__fill",
+  ".tpl-studio__stage",
+].join(", ");
+
+/** Elements the synthetic state-trigger pass hovers/focuses. */
+const MOTION_INTERACTIVE_SELECTOR = "button, a, [role='button'], input, .sig-surface-card--interactive";
 
 /** Shared browser instance — launched on first use, closed on shutdown. */
 let browser: Browser | null = null;
@@ -532,6 +577,251 @@ server.registerTool(
         content: [{
           type: "text",
           text: JSON.stringify({ url: target, ...report }),
+        }],
+      };
+    } finally {
+      await page.context().close();
+    }
+  },
+);
+
+/**
+ * The audit_motion evaluate payload: ONE full motion sweep of the rendered
+ * page (light DOM + every shadow root). Collects getAnimations() (pseudo
+ * elements included via the effect's pseudoElement), then reads every
+ * element's computed transition-property/animation-name (idle transitions
+ * with a 0s duration are inert and skipped), classifying each target
+ * against the composited allowlist. Returns { swept, animationsChecked,
+ * violations }.
+ */
+function sweepMotion(cfg: { allowed: string[] }): {
+  swept: number;
+  animationsChecked: number;
+  violations: MotionRow[];
+} {
+  // NOTE: this function is SERIALIZED into the page — everything it uses
+  // must be defined inside it (module constants are not captured).
+  const COMPOSITED = new Set(["transform", "opacity", "clip-path"]);
+  const CUSTOM_PROP_PREFIX = "--sig-";
+  /** Comma-split a computed list, dropping the none/noop entries. */
+  function listOf(value: string): string[] {
+    return value.split(",").map((s) => s.trim()).filter((s) => s !== "" && s !== "none" && s !== "initial" && s !== "normal");
+  }
+  /** camelCase → kebab-case (strokeDashoffset → stroke-dashoffset); custom props pass through. */
+  function kebab(name: string): string {
+    return name.startsWith("--") ? name : name.replace(/[A-Z]/g, (m) => `-${m.toLowerCase()}`);
+  }
+  /** Human-readable ancestor chain, trimmed to depth 4. */
+  function chainOf(el: Element): string {
+    const parts: string[] = [];
+    let node: Element | null = el;
+    while (node !== null && parts.length < 4) {
+      let part = node.tagName.toLowerCase();
+      if (node.id !== "") part += `#${node.id}`;
+      for (const cls of Array.from(node.classList)) part += `.${cls}`;
+      parts.unshift(part);
+      node = node.parentElement;
+    }
+    return parts.join(" < ");
+  }
+  /** Light DOM + every shadow root, depth-first. */
+  function deepAll(root: Document | ShadowRoot): Element[] {
+    const out: Element[] = [];
+    for (const el of Array.from(root.querySelectorAll("*"))) {
+      out.push(el);
+      if (el.shadowRoot !== null) out.push(...deepAll(el.shadowRoot));
+    }
+    return out;
+  }
+  /** Every shadow root attached anywhere under `root`. */
+  function shadowRoots(root: Document | ShadowRoot): ShadowRoot[] {
+    const out: ShadowRoot[] = [];
+    for (const el of Array.from(root.querySelectorAll("*"))) {
+      if (el.shadowRoot !== null) {
+        out.push(el.shadowRoot);
+        out.push(...shadowRoots(el.shadowRoot));
+      }
+    }
+    return out;
+  }
+  /** @keyframes name → animated property list, from the CSSOM (same-origin sheets only). */
+  function keyframeProps(): Map<string, string[]> {
+    const map = new Map<string, string[]>();
+    function walk(rules: CSSRuleList): void {
+      for (const rule of Array.from(rules)) {
+        if (rule instanceof CSSKeyframesRule) {
+          const props = new Set<string>();
+          for (const frame of Array.from(rule.cssRules)) {
+            if (frame instanceof CSSKeyframeRule) {
+              for (const prop of Array.from(frame.style)) {
+                if (prop !== "animation-timing-function") props.add(prop);
+              }
+            }
+          }
+          map.set(rule.name, Array.from(props));
+        } else if (rule instanceof CSSMediaRule || rule instanceof CSSSupportsRule || rule instanceof CSSLayerBlockRule) {
+          walk(rule.cssRules);
+        }
+      }
+    }
+    for (const sheet of Array.from(document.styleSheets)) {
+      try {
+        walk(sheet.cssRules);
+      } catch {
+        // cross-origin sheet (the fonts @import) — unreadable by design
+      }
+    }
+    return map;
+  }
+  function isAllowed(el: Element): boolean {
+    for (const sel of cfg.allowed) {
+      try {
+        if (el.matches(sel) || el.closest(sel) !== null) return true;
+      } catch {
+        // an invalid caller selector must never crash the audit
+      }
+    }
+    return false;
+  }
+  const violations: MotionRow[] = [];
+  const seen = new Set<string>();
+  function report(el: Element | null, property: string, source: string): void {
+    if (el === null || isAllowed(el)) return;
+    const key = `${chainOf(el)}|${property}|${source}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    violations.push({ selectorChain: chainOf(el), property, source });
+  }
+  function nonComposited(el: Element | null, prop: string, source: string, suffix = ""): void {
+    if (COMPOSITED.has(prop) || prop.startsWith(CUSTOM_PROP_PREFIX)) return;
+    report(el, prop + suffix, source);
+  }
+  let animationsChecked = 0;
+  // (1) live animations — the document sweep covers pseudo-elements; the
+  //     shadow roots are walked explicitly (subtree where supported).
+  let anims: Animation[];
+  const docAnimations = ((document as unknown as {
+    getAnimations: (options?: { subtree?: boolean }) => Animation[];
+  }).getAnimations).bind(document);
+  try {
+    anims = docAnimations({ subtree: true });
+  } catch {
+    anims = docAnimations();
+  }
+  for (const shadow of shadowRoots(document)) {
+    const shadowAnimations = ((shadow as unknown as {
+      getAnimations: (options?: { subtree?: boolean }) => Animation[];
+    }).getAnimations).bind(shadow);
+    try {
+      anims.push(...shadowAnimations({ subtree: true }));
+    } catch {
+      anims.push(...shadowAnimations());
+    }
+  }
+  for (const anim of anims) {
+    animationsChecked++;
+    const effect = anim.effect as KeyframeEffect | null;
+    const el = effect !== null && effect.target !== null ? (effect.target as Element) : null;
+    const pseudo = effect !== null && effect.pseudoElement !== null && effect.pseudoElement !== "" ? ` (on ${effect.pseudoElement})` : "";
+    const frames = effect !== null && typeof effect.getKeyframes === "function" ? effect.getKeyframes() : [];
+    for (const frame of frames) {
+      for (const key of Object.keys(frame)) {
+        // offset/easing/composite/computedOffset are keyframe METADATA, not
+        // animated properties
+        if (key === "offset" || key === "easing" || key === "composite" || key === "computedOffset") continue;
+        nonComposited(el, kebab(key), "web-animation", pseudo);
+      }
+    }
+  }
+  // (2) declared transitions + named animations per element (idle 0s
+  //     transitions are inert — invalid shorthands fall back to them).
+  const keys = keyframeProps();
+  const elements = deepAll(document);
+  for (const el of elements) {
+    const cs = getComputedStyle(el);
+    const props = listOf(cs.transitionProperty);
+    const durations = listOf(cs.transitionDuration);
+    for (const [i, prop] of props.entries()) {
+      if ((Number.parseFloat(durations[i] ?? "0s") || 0) <= 0) continue;
+      animationsChecked++;
+      nonComposited(el, prop, "transition");
+    }
+    for (const name of listOf(cs.animationName)) {
+      for (const prop of keys.get(name) ?? []) {
+        animationsChecked++;
+        nonComposited(el, prop, `animation:${name}`);
+      }
+    }
+  }
+  return { swept: elements.length, animationsChecked, violations };
+}
+
+server.registerTool(
+  "audit_motion",
+  {
+    title: "Audit Motion Treaty (Runtime)",
+    description:
+      "Operationalizes the motion treaty at runtime: sweeps EVERY element of the rendered Signature Style app (light DOM + every shadow root), collects document.getAnimations() (pseudo-elements included), then synthetically hovers/focuses each interactive element (button, a, [role=button], input, .sig-surface-card--interactive) to activate :hover/:focus transitions and re-collects. Every animation/transition target is classified through its keyframes + computed transition-property/animation-name against the composited allowlist (transform / opacity / clip-path / registered --sig-* custom properties). Violations OUTSIDE the sanctioned selectors (the e1 hooks + .sig-surface-card--interactive + the dated motion baselines) are reported as {selectorChain, property, source}. Requires the playground dev server (`npm run playground`).",
+    inputSchema: {
+      url: z.string().url().optional().describe("App URL (default http://localhost:5173)"),
+      selectors: z.array(z.string()).optional().describe(
+        "Extra selectors treated as sanctioned (merged into the default set)",
+      ),
+      sanctioned: z.array(z.string()).optional().describe(
+        "Override the sanctioned selector list (default: e1 hooks + .sig-surface-card--interactive + the dated motion baselines)",
+      ),
+    },
+  },
+  async ({ url, selectors, sanctioned }) => {
+    const target = url ?? DEFAULT_URL;
+    const allowed = sanctioned ?? [
+      ...MOTION_BASELINE_SELECTORS.split(", "),
+      ...(selectors ?? []),
+    ];
+    let page: Page;
+    try {
+      page = await openSettledPage(target);
+    } catch (err) {
+      return unreachable(target, err instanceof Error ? err.message : String(err));
+    }
+    try {
+      const first = await page.evaluate(sweepMotion, { allowed });
+      // Synthetic state triggering: hover, then focus, each interactive
+      // element briefly to activate :hover/:focus transitions. Budgeted so
+      // a page with hundreds of controls cannot stall the audit.
+      const startedAt = Date.now();
+      let hovered = 0;
+      const handles = await page.$$(MOTION_INTERACTIVE_SELECTOR);
+      for (const handle of handles) {
+        if (hovered >= 150 || Date.now() - startedAt > 15000) break;
+        try {
+          await handle.hover({ timeout: 500 });
+          hovered++;
+        } catch {
+          // offscreen/hidden/detached — not a page defect
+        }
+      }
+      for (const handle of handles) {
+        if (hovered >= 300 || Date.now() - startedAt > 20000) break;
+        try {
+          await handle.focus();
+          hovered++;
+        } catch {
+          // not focusable — not a page defect
+        }
+      }
+      const second = await page.evaluate(sweepMotion, { allowed });
+      const merged = [...first.violations, ...second.violations.filter((v) => !first.violations.some((f) => f.selectorChain === v.selectorChain && f.property === v.property && f.source === v.source))];
+      return {
+        content: [{
+          type: "text",
+          text: JSON.stringify({
+            url: target,
+            swept: Math.max(first.swept, second.swept),
+            animationsChecked: first.animationsChecked + second.animationsChecked,
+            hovered,
+            violations: merged,
+          }),
         }],
       };
     } finally {
