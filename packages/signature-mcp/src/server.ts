@@ -204,6 +204,11 @@ const MOTION_BASELINE_SELECTORS = [
   ".sig-accordion__body",
   ".sig-lab-morph",
   ".sig-ring__detail",
+  // THE 3.7.0 PATHLENGTH DRAW (Chunk 2 keeps it sanctioned): the
+  // sparkline/area line sweeps draw via stroke-dashoffset — paint-scoped
+  // SVG ink, owner-approved, ledger-sanctioned at css/viz.css:406.
+  ".sig-spark__line",
+  ".sig-area__line",
   ".tpl-studio__stage",
 ].join(", ");
 
