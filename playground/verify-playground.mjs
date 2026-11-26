@@ -4255,20 +4255,20 @@ for (const [needle, label] of [
     failures.push(`App.tsx must contain ${JSON.stringify(needle)} — (mi1) ${label}`);
   }
 }
-// THE MEMORIAL PORT — exactly 23 releases, v0.1.0 first, v2.6.0 last.
+// THE MEMORIAL PORT — exactly 24 releases, v0.1.0 first, v2.7.0 last.
 const releaseHistoryMatch = appSrc.match(/const RELEASE_HISTORY: ChronicleRelease\[\] = \[([\s\S]*?)\n\];/);
 if (releaseHistoryMatch === null) {
   failures.push("(mi1) App.tsx must declare `const RELEASE_HISTORY: ChronicleRelease[]` — the memorial port");
 } else {
   const tags = [...releaseHistoryMatch[1].matchAll(/tag: "(v[^"]+)"/g)].map((m) => m[1]);
-  if (tags.length !== 23) {
+  if (tags.length !== 24) {
     failures.push(
-      `(mi1) RELEASE_HISTORY must carry EXACTLY 23 entries (v0.1.0 → v2.6.0; the patch releases fold into their minors), found ${tags.length}`,
+      `(mi1) RELEASE_HISTORY must carry EXACTLY 24 entries (v0.1.0 → v2.7.0; the patch releases fold into their minors), found ${tags.length}`,
     );
   }
-  if (tags[0] !== "v0.1.0" || tags[tags.length - 1] !== "v2.6.0") {
+  if (tags[0] !== "v0.1.0" || tags[tags.length - 1] !== "v2.7.0") {
     failures.push(
-      `(mi1) RELEASE_HISTORY must run v0.1.0 → v2.6.0, found ${tags[0]} → ${tags[tags.length - 1]}`,
+      `(mi1) RELEASE_HISTORY must run v0.1.0 → v2.7.0, found ${tags[0]} → ${tags[tags.length - 1]}`,
     );
   }
   const memorialNeedles = [
@@ -4276,6 +4276,7 @@ if (releaseHistoryMatch === null) {
     ["5 archetypes, 3 tiers, 11 accents", "the v2.6.0 stat (Chunk 4: commas replace the mid-dots)"],
     ["Ergonomic Form Rules", "the ported v2.5.0 release name"],
     ["The Visual Cortex", "a ported release name"],
+    ["The Motion Treaty & The Hardened Engine", "the v2.7.0 title"],
   ];
   for (const [needle, label] of memorialNeedles) {
     if (!releaseHistoryMatch[1].includes(needle)) {

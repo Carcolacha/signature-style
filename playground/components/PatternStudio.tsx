@@ -696,7 +696,7 @@ function ChronicleTimelinePreview() {
       label="Studio chronicle"
       releases={[
         { tag: "v2.6.0", title: "Universal Developer Card Suite", stat: "5 archetypes, 11 accents", accentToken: "--sig-yellow" },
-        { tag: "v2.7.0", title: "Graphs, Charts & the Timeline Manager", stat: "pack 52", accentToken: "--sig-mauve-soft" },
+        { tag: "v2.7.0", title: "The Motion Treaty & The Hardened Engine", stat: "pack 52", accentToken: "--sig-mauve-soft" },
         { tag: "v2.8.0", title: "The Signature Pattern Website", stat: "6 sets, 50 patterns", accentToken: "--sig-pink-bright" },
       ]}
     />
@@ -767,7 +767,7 @@ function ProseBlockPreview() {
     <ProseBlock>
       <p>The chronicle remembers so the changelog does not have to.</p>
       <blockquote>
-        <p>“Twenty-three releases, one signature.”</p>
+        <p>“Twenty-four releases, one signature.”</p>
         <footer>— The Night of Versions</footer>
       </blockquote>
       <p>

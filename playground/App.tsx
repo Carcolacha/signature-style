@@ -398,7 +398,7 @@ const HERO_COPY: Record<View, { title: string; sub: string }> = {
   },
   chronicle: {
     title: "THE CHRONICLE",
-    sub: "twenty-three releases, one signature",
+    sub: "twenty-four releases, one signature",
   },
   codex: {
     title: "THE AI CODEX",
@@ -2006,11 +2006,12 @@ const CATALOG_TABS: Array<{ id: CatalogCategory; label: string }> = [
 ];
 
 /**
- * RELEASE_HISTORY — the Night of Versions memorial, ported (2.6.0).
- * All 23 releases of the engine's life, oldest first; the patch
- * releases (v0.2.1, v1.5.1, v2.4.1) fold into their minors. Tags +
- * names from the README changelog; one story line and one stat each;
- * the milestone accents cycle the chromatic palette.
+ * RELEASE_HISTORY — the Night of Versions memorial, ported (2.6.0),
+ * caught up to the live banner (2.7.0). All 24 releases of the engine's
+ * life, oldest first; the patch releases (v0.2.1, v1.5.1, v2.4.1) fold
+ * into their minors. Tags + names from the README changelog; one story
+ * line and one stat each; the milestone accents cycle the chromatic
+ * palette.
  */
 const RELEASE_HISTORY: ChronicleRelease[] = [
   {
@@ -2174,6 +2175,13 @@ const RELEASE_HISTORY: ChronicleRelease[] = [
     stat: "5 archetypes, 3 tiers, 11 accents",
     accentToken: "--sig-yellow",
   },
+  {
+    tag: "v2.7.0",
+    title: "The Motion Treaty & The Hardened Engine",
+    story: "Every hover went compositor-only, elevation without animated shadows, springs and stagger as tokens; snapshots sanitized, the CSP pinned, the 19-rule guard keeping its ledger shrinking, the harness codified.",
+    stat: "19 rules, 0 violations",
+    accentToken: "--sig-mauve-soft",
+  },
 ];
 
 /**
@@ -2195,7 +2203,7 @@ const RELEASE_HISTORY: ChronicleRelease[] = [
  *               MatchupCard).
  *   Row 4     — the chronicle slab: a full-width FLAT SurfaceCard (the
  *               archive is a record, not a floating toy — and the
- *               release's flat-tier probe) housing the 23-release
+ *               release's flat-tier probe) housing the 24-release
  *               ChronicleTimeline.
  *
  * The 2.1.0 button-not-section decision STANDS: the cards ARE
@@ -3483,7 +3491,7 @@ function AnalyticsPlannerView({ workspace }: { workspace: WorkspaceState }) {
 
 /**
  * THE CHRONICLE VIEW (2.8.0) — the Night of Versions, full-width: the
- * package's <ChronicleTimeline> rendering the complete 23-release
+ * package's <ChronicleTimeline> rendering the complete 24-release
  * RELEASE_HISTORY inside the package's own <SurfaceCard>, with the
  * memorial nod beside it. The Index keeps its compact chronicle slab;
  * this view gives the memorial the whole stage.
@@ -3494,7 +3502,7 @@ function ChronicleView() {
       <SurfaceCard meta="components/cards.tsx" title="The Night of Versions">
         <ChronicleTimeline releases={RELEASE_HISTORY} />
       </SurfaceCard>
-      <SurfaceCard meta="STORYBOOK.md" title="Twenty-three releases, one signature">
+      <SurfaceCard meta="STORYBOOK.md" title="Twenty-four releases, one signature">
         <ProseBlock>
           <p>
             Every tag tells on the one before it — the token foundation grew a palette, the
@@ -3503,7 +3511,7 @@ function ChronicleView() {
             never shipped a feature it could not copy-paste.
           </p>
           <blockquote>
-            <p>“Twenty-three releases, one signature.”</p>
+            <p>“Twenty-four releases, one signature.”</p>
             <footer>— The Night of Versions</footer>
           </blockquote>
         </ProseBlock>
