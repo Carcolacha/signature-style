@@ -216,8 +216,8 @@
 /* MANDATORY accessibility escape: `opacity: 0` + a running animation
    would leave reduced-motion users with permanently invisible cards. */
 @media (prefers-reduced-motion: reduce) {
-  .sig-surface-card,
-  .bento12 > * {
+  :root:not([data-sig-motion="force"]) .sig-surface-card,
+  :root:not([data-sig-motion="force"]) .bento12 > * {
     animation: none;
     opacity: 1;
   }
@@ -993,7 +993,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hub__cmdbar-trigger {
+  :root:not([data-sig-motion="force"]) .hub__cmdbar-trigger {
     transition: none;
   }
 }
@@ -1555,7 +1555,7 @@
 /* Reduced motion: the layer choreographs nothing (the hook gates the
    JS) — this guard is the belt-and-suspenders css escape. */
 @media (prefers-reduced-motion: reduce) {
-  .sig-motion-node {
+  :root:not([data-sig-motion="force"]) .sig-motion-node {
     animation: none;
     transition: none;
   }
@@ -2265,7 +2265,7 @@
 
 /* Motion is a gift, not a requirement — the lab's own chrome snaps. */
 @media (prefers-reduced-motion: reduce) {
-  .motion-lab__seg-btn {
+  :root:not([data-sig-motion="force"]) .motion-lab__seg-btn {
     transition: none;
   }
 }
@@ -2432,8 +2432,8 @@
 /* The emulator's own chrome snaps under reduced motion (the width
    transition included — a resize preview is motion too). */
 @media (prefers-reduced-motion: reduce) {
-  .tpl-studio__seg-btn,
-  .tpl-studio__stage {
+  :root:not([data-sig-motion="force"]) .tpl-studio__seg-btn,
+  :root:not([data-sig-motion="force"]) .tpl-studio__stage {
     transition: none;
   }
 }

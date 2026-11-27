@@ -252,11 +252,11 @@
    3.7.0: the gliding indicator JUMPS between destinations — and the
    duration tokens already collapsed to 1ms in css/tokens.css. */
 @media (prefers-reduced-motion: reduce) {
-  .sig-nav__link,
-  .sig-nav__menu-btn,
-  .sig-nav-drawer,
-  .sig-nav-indicator,
-  .sig-breadcrumbs a {
+  :root:not([data-sig-motion="force"]) .sig-nav__link,
+  :root:not([data-sig-motion="force"]) .sig-nav__menu-btn,
+  :root:not([data-sig-motion="force"]) .sig-nav-drawer,
+  :root:not([data-sig-motion="force"]) .sig-nav-indicator,
+  :root:not([data-sig-motion="force"]) .sig-breadcrumbs a {
     transition: none;
   }
 }

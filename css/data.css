@@ -165,10 +165,10 @@
   /* Reduced-motion mercy: the underline JUMPS between tabs (and the
      duration tokens already collapsed to 1ms in css/tokens.css). */
   @media (prefers-reduced-motion: reduce) {
-    .sig-tabs__tab {
+    :root:not([data-sig-motion="force"]) .sig-tabs__tab {
       transition: none;
     }
-    .sig-tabs-indicator {
+    :root:not([data-sig-motion="force"]) .sig-tabs-indicator {
       transition: none;
     }
   }

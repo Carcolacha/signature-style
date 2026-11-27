@@ -16,6 +16,9 @@ make is gate-checked; every violation is style-guarded.
 3. **The motion treaty** — only `transform` / `opacity` / `clip-path` +
    registered `--sig-*` custom properties animate. Never `box-shadow`,
    layout geometry, or `transition: all`. See `.opencode/rules/gpu-motion.md`.
+   OS-reduced desktop (KDE/XFCE): `data-sig-motion="force"` on `<html>`
+   (the Motion Lab's FORCE preview) re-enables motion — every collapse
+   gate carries the `:root:not([data-sig-motion="force"])` exemption.
 4. **The anti-slop + security guard** — `scripts/verify-style-guard.mjs`
    enforces 19 slop rules + the motion treaty + 2 security rules over the
    fixed manifest. Sanctions (the dated debt ledger) shrink, never grow.

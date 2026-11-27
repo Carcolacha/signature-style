@@ -103,7 +103,7 @@
   /* Motion is a gift, not a requirement: no slide, no auto-fade — the
      toast simply sits until the component's timeout removes it. */
   @media (prefers-reduced-motion: reduce) {
-    .sig-toast {
+    :root:not([data-sig-motion="force"]) .sig-toast {
       animation: none;
       opacity: 1;
     }

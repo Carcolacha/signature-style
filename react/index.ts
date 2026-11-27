@@ -199,14 +199,18 @@ export {
   type StatusBeaconProps,
   WaveformBars,
   type WaveformBarsProps,
-  // the GPU escape hatch (4.2.0 Chunk 2) — re-exported from
-  // src/motion/gpuMotion.ts via react/motion.js
+  // the GPU escape hatch (4.2.0 Chunk 2; springDrive + the force-aware
+  // probe join in 4.2.1) — re-exported from src/motion/gpuMotion.ts via
+  // react/motion.js
   prefersReducedMotion,
   animateGPU,
   flip,
   spring,
+  springDrive,
   type GPUKeyframe,
   type GPUMotionOptions,
+  type SpringDriveValues,
+  type SpringDriveOptions,
 } from "./motion.js";
 export {
   ConfirmDialog,

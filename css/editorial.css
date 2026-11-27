@@ -150,7 +150,7 @@
 /* Reduced-motion mercy: pages appear in place, no glide (the duration
    tokens already collapse to 1ms; this is the explicit stand-down). */
 @media (prefers-reduced-motion: reduce) {
-  .sig-carousel--paged .sig-carousel__page:not([hidden]) {
+  :root:not([data-sig-motion="force"]) .sig-carousel--paged .sig-carousel__page:not([hidden]) {
     animation: none;
   }
 }
@@ -397,10 +397,10 @@
 /* Motion is a gift, not a requirement (the smooth-scroll fallback is
    JS-side; this kills the css half). */
 @media (prefers-reduced-motion: reduce) {
-  .sig-carousel__btn,
-  .sig-carousel__dot,
-  .sig-announcement__action,
-  .sig-announcement__close {
+  :root:not([data-sig-motion="force"]) .sig-carousel__btn,
+  :root:not([data-sig-motion="force"]) .sig-carousel__dot,
+  :root:not([data-sig-motion="force"]) .sig-announcement__action,
+  :root:not([data-sig-motion="force"]) .sig-announcement__close {
     transition: none;
   }
 }

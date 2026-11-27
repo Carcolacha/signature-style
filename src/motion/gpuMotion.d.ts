@@ -31,6 +31,12 @@
  *     AbortError and that is lifecycle, not an error (CI noise).
  *   · Re-entry cancels the element's prior animation (one lease per
  *     element, the newest wins).
+ *
+ * 4.2.1: prefersReducedMotion is FORCE-AWARE (data-sig-motion="force"
+ * on <html> beats the OS reduce signal — the CSS mercy gates carry the
+ * same exemption), and springDrive() joins as the damped-spring rAF
+ * driver writing --sig-x/--sig-y/--sig-scale (capability only — no
+ * in-tree consumer; see its block comment for the contract).
  */
 /** A validated keyframe: GPU properties plus the WAAPI frame options. */
 export type GPUKeyframe = Record<string, string | number>;
@@ -50,8 +56,17 @@ export interface GPUMotionOptions {
  * it; the module itself clamps durations to 0.01ms (keeping the finish
  * lifecycle alive — 0ms fires no events).
  *
- * @returns True when the OS asks for reduced motion (SSR-safe: false
- * where window/matchMedia do not exist).
+ * THE FORCE EXEMPTION (4.2.1): when <html> carries
+ * data-sig-motion="force", the OS reduce signal is IGNORED — the JS
+ * hatch runs at full duration, symmetric with the CSS mercy gate
+ * (:root:not([data-sig-motion="force"]) in css/layers/motion-tokens.css
+ * and css/signature-style.css). A [data-sig-motion="reduced"] subtree
+ * still clamps through the DIAL: readDuration resolves the collapsed
+ * token, so subtree intent reaches these APIs without this probe.
+ *
+ * @returns True when the OS asks for reduced motion and no force
+ * attribute is set on <html> (SSR-safe: false where
+ * window/matchMedia do not exist).
  */
 export declare function prefersReducedMotion(): boolean;
 /**
@@ -92,6 +107,18 @@ export declare function flip(el: HTMLElement, firstRect: DOMRect): Animation | n
  * resolveEasing). Duration reads --sig-duration-base. Reduced motion
  * clamps to 0.01ms: the end state lands, the lifecycle stays.
  *
+ * THE END-STATE CONTRACT (4.2.1, the fill:none audit): `fill: "none"`
+ * means the element snaps back to its CASCADE state the instant the
+ * animation finishes. `flip()` is safe by construction — its end
+ * keyframe IS `transform: none`, the resting cascade state (and it
+ * documents that the element must carry no persistent transform).
+ * `spring()` makes NO such guarantee: if the caller wants the element
+ * to REST at `to`, the caller must commit it — set the end styles or
+ * toggle the class that paints `to` BEFORE/AFTER calling (use
+ * `options.onSettle` to commit exactly when the animation lands, or
+ * set the end state first and animate from the old one for the classic
+ * enter glide). An uncommitted `to` is a snap-back to frame zero.
+ *
  * @param el The element to spring.
  * @param from The starting keyframe (GPU properties only).
  * @param to The ending keyframe (GPU properties only).
@@ -99,3 +126,36 @@ export declare function flip(el: HTMLElement, firstRect: DOMRect): Animation | n
  * @returns The Animation, or null where WAAPI is unavailable.
  */
 export declare function spring(el: HTMLElement, from: GPUKeyframe, to: GPUKeyframe, options?: GPUMotionOptions): Animation | null;
+/** The three channels the driver writes, with their settle precisions. */
+export interface SpringDriveValues {
+    /** --sig-x in px. */
+    x: number;
+    /** --sig-y in px. */
+    y: number;
+    /** --sig-scale (unitless). */
+    scale: number;
+}
+/** Options for springDrive — Hooke's law dials + the settle handler. */
+export interface SpringDriveOptions {
+    /** Spring stiffness (default 170 — near-critical with the default damping). */
+    stiffness?: number;
+    /** Damping coefficient (default 26 — a hair of overshoot, no wobble). */
+    damping?: number;
+    /** Settle threshold for the px channels (default 0.1px). Scale settles at precisionPx / 100. */
+    precisionPx?: number;
+    /** Fired ONCE when the spring lands (or immediately after the reduced-motion jump). */
+    onSettle?: () => void;
+}
+/**
+ * THE DAMPED SPRING DRIVER. Steers --sig-x / --sig-y / --sig-scale
+ * toward `targets` with a rAF-integrated spring; re-entry retargets
+ * mid-flight; the settle writes the exact targets (the commit);
+ * reduced motion jumps instantly. See the block comment above for the
+ * full contract and the CSS formula the consumer must carry.
+ *
+ * @param el The element whose custom properties the spring drives.
+ * @param targets The channel targets (omitted channels keep their current value).
+ * @param options Stiffness / damping / precision / settle handler.
+ * @returns A cancel function (stops the loop, releases the lease, writes nothing).
+ */
+export declare function springDrive(el: HTMLElement, targets: Partial<SpringDriveValues>, options?: SpringDriveOptions): () => void;

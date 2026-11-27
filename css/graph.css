@@ -166,8 +166,8 @@
 
 /* Motion is a gift, not a requirement. */
 @media (prefers-reduced-motion: reduce) {
-  .sig-graph__edge,
-  .sig-graph__node circle {
+  :root:not([data-sig-motion="force"]) .sig-graph__edge,
+  :root:not([data-sig-motion="force"]) .sig-graph__node circle {
     transition: none;
   }
 }

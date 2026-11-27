@@ -416,10 +416,10 @@
 
 /* Motion is a gift, not a requirement. */
 @media (prefers-reduced-motion: reduce) {
-  .sig-tmanager__pill,
-  .sig-tmanager__settle,
-  .sig-tmanager__body,
-  .sig-tmanager__delete {
+  :root:not([data-sig-motion="force"]) .sig-tmanager__pill,
+  :root:not([data-sig-motion="force"]) .sig-tmanager__settle,
+  :root:not([data-sig-motion="force"]) .sig-tmanager__body,
+  :root:not([data-sig-motion="force"]) .sig-tmanager__delete {
     transition: none;
   }
 }

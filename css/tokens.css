@@ -407,7 +407,7 @@
     --dur-glide: calc(var(--sig-motion-scale, 1) * 280ms);
   }
   @media (prefers-reduced-motion: reduce) {
-    :root {
+    :root:not([data-sig-motion="force"]) {
       --dur-spring-snappy: 1ms;
       --dur-spring-gentle: 1ms;
       --dur-kinetic-out: 1ms;
@@ -419,5 +419,16 @@
     --dur-spring-gentle: 1ms;
     --dur-kinetic-out: 1ms;
     --dur-glide: 1ms;
+  }
+  /* THE FORCE RESTORE (4.2.1): mirrors :root value-for-value (the
+     dial-aware calc forms, so Slow-Mo keeps working under force).
+     Placed AFTER the reduced override — an element carrying both
+     attributes cannot exist, so the last declaration simply wins for
+     whichever subtree carries the force intent. */
+  [data-sig-motion="force"] {
+    --dur-spring-snappy: calc(var(--sig-motion-scale, 1) * 320ms);
+    --dur-spring-gentle: calc(var(--sig-motion-scale, 1) * 480ms);
+    --dur-kinetic-out: calc(var(--sig-motion-scale, 1) * 380ms);
+    --dur-glide: calc(var(--sig-motion-scale, 1) * 280ms);
   }
 }

@@ -69,6 +69,18 @@ Patterns that ARE the treaty:
   listens for exactly those. One central mercy block
   (css/layers/motion-tokens.css) covers every subtree via inheritance; no
   per-component media queries.
+- **The FORCE exemption (4.2.1)**: the OS-reduce collapses — the central
+  mercies AND every per-component stand-down block — are gated by
+  `:root:not([data-sig-motion="force"])`, with a symmetric
+  `[data-sig-motion="force"]` restore after the reduced override. A page
+  that sets data-sig-motion="force" on <html> (the Motion Lab's
+  OFF/REDUCED/FORCE preview) re-enables motion under an OS-reduced
+  desktop; a `[data-sig-motion="reduced"]` subtree stays ungated (nearest
+  intent wins). The JS probes (gpuMotion prefersReducedMotion, the react
+  instant-motion walk) are force-aware. The JS animation hatch also
+  carries `springDrive()` (a damped-spring rAF driver writing
+  --sig-x/--sig-y/--sig-scale, settle-snap commit, no in-tree consumer by
+  doctrine — see .opencode/rules/gpu-motion.md for the contract).
 - **JS escape hatch**: `src/motion/gpuMotion.ts` is the ONLY JS animation
   path. It validates easing through `CSS.supports` BEFORE `element.animate`
   (a `linear()` string throws in WAAPI where CSS degrades), animates GPU

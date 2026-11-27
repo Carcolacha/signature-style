@@ -25,7 +25,12 @@
    transitionend/animationend event and the JS escape hatches listen
    for exactly those. This extends the tokens.css 1ms mercy precedent
    and keeps both triggers (the OS media query AND the
-   [data-sig-motion="reduced"] subtree override). It is the ONLY
+   [data-sig-motion="reduced"] subtree override) — plus the 4.2.1
+   FORCE exemption (the OS trigger is gated by
+   :root:not([data-sig-motion="force"]) and a symmetric
+   [data-sig-motion="force"] restore re-declares the ladder, so a
+   forced page or subtree re-enables the dial even under OS reduce).
+   It is the ONLY
    reduced-motion block the motion layer needs: custom properties
    inherit into every subtree — shadow trees included — so
    css/layers/motion-primitives.css and every consumer collapse for
@@ -72,9 +77,21 @@
 
 /* -- THE MERCY — one block, both triggers, 0.01ms (not 0ms: keep the
    transitionend/animationend lifecycle alive for the JS escape hatch).
-   Declared AFTER :root so it wins the cascade at equal specificity. */
+   Declared AFTER :root so it wins the cascade at equal specificity.
+
+   THE FORCE EXEMPTION (4.2.1): the OS trigger is gated by
+   :root:not([data-sig-motion="force"]) — a page (or the Motion Lab's
+   FORCE preview) that sets data-sig-motion="force" on <html> re-enables
+   this dial even while the media query matches. This is the answer to
+   the "static page on a KDE/XFCE desktop" audit finding: the OS says
+   reduce, the human asks for motion anyway, the attribute wins. The
+   [data-sig-motion="reduced"] subtree override is deliberately NOT
+   gated — a manual reduced attribute still collapses its own subtree
+   under force (nearest intent wins; the force restore below and the
+   reduced override are sibling attribute selectors, and a subtree
+   carrying "reduced" simply does not carry "force"). */
 @media (prefers-reduced-motion: reduce) {
-  :root {
+  :root:not([data-sig-motion="force"]) {
     --sig-duration-fast: 0.01ms;
     --sig-duration-base: 0.01ms;
     --sig-duration-exit: 0.01ms;
@@ -86,4 +103,15 @@
   --sig-duration-base: 0.01ms;
   --sig-duration-exit: 0.01ms;
   --sig-stagger-step: 0ms;
+}
+/* THE FORCE RESTORE — mirrors :root value-for-value, placed after the
+   reduced override. It re-enables the dial for the subtree that carries
+   data-sig-motion="force" (works on <html> AND on any container: the
+   element's own declaration beats the inherited collapsed values, so a
+   force node inside a reduced page re-enables exactly its subtree). */
+[data-sig-motion="force"] {
+  --sig-duration-fast: 140ms;
+  --sig-duration-base: 220ms;
+  --sig-duration-exit: 160ms;
+  --sig-stagger-step: 40ms;
 }

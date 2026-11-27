@@ -116,14 +116,14 @@
      (The [data-sig-motion="reduced"] case is covered twice — the duration
      tokens collapse above AND this explicit stand-down.) */
   @media (prefers-reduced-motion: reduce) {
-    .sig-motion-reveal {
+    :root:not([data-sig-motion="force"]) .sig-motion-reveal {
       transition: none;
       opacity: 1;
       transform: none;
       clip-path: none;
       will-change: auto;
     }
-    .sig-motion-reveal--clip-reveal {
+    :root:not([data-sig-motion="force"]) .sig-motion-reveal--clip-reveal {
       clip-path: inset(0 0 0% 0);
     }
   }
@@ -164,7 +164,7 @@
      — it appears at rest opacity (a static 1 keeps the affordance
      honest; there is no motion to reduce). */
   @media (prefers-reduced-motion: reduce) {
-    .sig-kinetic-surface::after {
+    :root:not([data-sig-motion="force"]) .sig-kinetic-surface::after {
       transition: none;
     }
   }
@@ -240,7 +240,7 @@
   }
   /* Reduced motion: the ring holds still (a static 4-color beam). */
   @media (prefers-reduced-motion: reduce) {
-    .sig-aurora-card::before {
+    :root:not([data-sig-motion="force"]) .sig-aurora-card::before {
       animation: none;
     }
   }
@@ -265,7 +265,7 @@
     will-change: transform;
   }
   @media (prefers-reduced-motion: reduce) {
-    .sig-tilt-surface {
+    :root:not([data-sig-motion="force"]) .sig-tilt-surface {
       transform: none;
       transition: none;
       will-change: auto;
@@ -311,7 +311,7 @@
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .sig-beacon::after {
+    :root:not([data-sig-motion="force"]) .sig-beacon::after {
       display: none;
     }
   }
@@ -356,7 +356,7 @@
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .sig-waveform.is-active .sig-waveform__bar {
+    :root:not([data-sig-motion="force"]) .sig-waveform.is-active .sig-waveform__bar {
       animation: none;
     }
   }
@@ -405,7 +405,7 @@
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .sig-lab-wave {
+    :root:not([data-sig-motion="force"]) .sig-lab-wave {
       animation: none;
       opacity: 1;
       transform: none;
@@ -474,7 +474,7 @@
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .sig-lab-puck {
+    :root:not([data-sig-motion="force"]) .sig-lab-puck {
       animation: none;
       transform: translate3d(calc(100cqw - 100%), -50%, 0);
     }
@@ -510,7 +510,7 @@
     line-height: 1.6;
   }
   @media (prefers-reduced-motion: reduce) {
-    .sig-lab-morph {
+    :root:not([data-sig-motion="force"]) .sig-lab-morph {
       transition: none;
     }
   }
@@ -557,7 +557,7 @@
     background: var(--sig-cyan);
   }
   @media (prefers-reduced-motion: reduce) {
-    .sig-lab-sonar.is-live .sig-lab-sonar__ring {
+    :root:not([data-sig-motion="force"]) .sig-lab-sonar.is-live .sig-lab-sonar__ring {
       animation: none;
       opacity: 0.35;
       transform: scale(1);

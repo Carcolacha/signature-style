@@ -34,10 +34,12 @@
  *
  * THE CONTROL BAR (kept): the sticky glass strip — Speed (1.0× /
  * 0.25× Slow-Mo on the --sig-motion-scale dial, scoped to this root),
- * Replay All (the global remount key), Reduced Motion Preview
- * ([data-sig-motion="reduced"] root override), the live readout.
+ * Replay All (the global remount key), the three-state Reduced Motion
+ * Preview (OFF / REDUCED subtree override / FORCE on <html> — 4.2.1),
+ * the live readout.
  * Every showcase rides the --dur / --ease kinetic tokens, so Slow-Mo
- * dilates the whole lab and the reduced preview collapses it.
+ * dilates the whole lab and the reduced preview collapses it (and
+ * FORCE re-enables it under an OS-reduced desktop).
  *
  * Domain-neutral by the purity doctrine: the telemetry numbers speak
  * ratings and samples — no network, no keys, fully deterministic
@@ -150,8 +152,26 @@ export function MotionLabView() {
   // THE TIME DILATION — 1 = real time, 0.25 = Slow-Mo (the springs
   // overshoot visibly). Scoped to THIS root only.
   const [slowMo, setSlowMo] = useState(false);
-  // THE PREVIEW MERCY — [data-sig-motion="reduced"] on the root.
-  const [reducedPreview, setReducedPreview] = useState(false);
+  // THE PREVIEW MERCY — the three-state Reduced Motion Preview
+  // (4.2.1): "off" = full motion; "reduced" = [data-sig-motion="reduced"]
+  // on THIS root (the subtree override); "force" =
+  // [data-sig-motion="force"] on <html> — the OS media query can only
+  // be exempted at :root, so FORCE is page-level by construction. It
+  // is the answer to the audited "static page on a reduced-OS desktop"
+  // (KDE/XFCE): the visitor asks the engine for motion anyway and the
+  // central mercy gates step aside. Clicking the ACTIVE state returns
+  // to off (the REDUCED button keeps its toggle semantics).
+  const [previewMode, setPreviewMode] = useState<"off" | "reduced" | "force">("off");
+  useEffect(
+    () => {
+      if (previewMode !== "force") return undefined;
+      document.documentElement.setAttribute("data-sig-motion", "force");
+      return () => {
+        document.documentElement.removeAttribute("data-sig-motion");
+      };
+    },
+    [previewMode],
+  );
   // THE REPLAY — remount key: every showcase re-arms at once.
   const [replayKey, setReplayKey] = useState(0);
   // THE PER-CARD PLAY registry: each frame remounts alone.
@@ -211,7 +231,7 @@ export function MotionLabView() {
       className="motion-lab"
       data-testid="motion-lab"
       style={{ "--sig-motion-scale": slowMo ? 0.25 : 1 } as CSSProperties}
-      {...(reducedPreview ? { "data-sig-motion": "reduced" } : {})}
+      {...(previewMode === "reduced" ? { "data-sig-motion": "reduced" } : {})}
     >
       {/* THE STICKY GLASS CONTROL BAR — z-sticky, below the navbar. */}
       <div className="motion-lab__bar" role="group" aria-label="Motion Lab controls" data-testid="motion-bar">
@@ -245,17 +265,38 @@ export function MotionLabView() {
         >
           Replay All
         </Button>
-        <button
-          type="button"
-          className="motion-lab__seg-btn"
-          aria-pressed={reducedPreview}
-          data-testid="motion-reduced"
-          onClick={() => setReducedPreview((current) => !current)}
-        >
-          Reduced Motion Preview {reducedPreview ? "— ON" : "— OFF"}
-        </button>
+        <div className="motion-lab__seg" role="group" aria-label="Reduced Motion Preview">
+          <span className="motion-lab__seg-label">Reduced Motion Preview</span>
+          <button
+            type="button"
+            className="motion-lab__seg-btn"
+            aria-pressed={previewMode === "off"}
+            data-testid="motion-preview-off"
+            onClick={() => setPreviewMode("off")}
+          >
+            OFF
+          </button>
+          <button
+            type="button"
+            className="motion-lab__seg-btn"
+            aria-pressed={previewMode === "reduced"}
+            data-testid="motion-reduced"
+            onClick={() => setPreviewMode((current) => (current === "reduced" ? "off" : "reduced"))}
+          >
+            REDUCED
+          </button>
+          <button
+            type="button"
+            className="motion-lab__seg-btn"
+            aria-pressed={previewMode === "force"}
+            data-testid="motion-force"
+            onClick={() => setPreviewMode((current) => (current === "force" ? "off" : "force"))}
+          >
+            FORCE
+          </button>
+        </div>
         <span className="motion-lab__bar-readout" data-testid="motion-readout" aria-live="polite">
-          scale {slowMo ? "0.25" : "1"}, {reducedPreview ? "reduced" : "full"} motion
+          scale {slowMo ? "0.25" : "1"}, {previewMode === "off" ? "full" : previewMode} motion
         </span>
       </div>
 

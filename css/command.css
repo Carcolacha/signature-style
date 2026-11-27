@@ -179,7 +179,7 @@
    so the guard only stills the option hover transition if an engine
    ever grows one. Kept for the doctrine's completeness. */
 @media (prefers-reduced-motion: reduce) {
-  .sig-command__option {
+  :root:not([data-sig-motion="force"]) .sig-command__option {
     transition: none;
   }
 }

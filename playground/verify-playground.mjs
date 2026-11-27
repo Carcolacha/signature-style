@@ -1632,6 +1632,20 @@ const AUTHORIZED_330 = new Set([
   "css/command.css", // the selection rail retires — wash + weight
   "demo/index.html", // the demo copy pass (dots, stripes, eyebrow)
   "react/graph.js", // the tsc emit of the Chunk-3 strokeFor clamp
+  // 4.2.1 — THE MOTION-AUDIT REMEDIATION (the external review's five
+  // suspects, empirically probed against the live tree): the force
+  // exemption sweep (every OS-reduce stand-down gains the
+  // :root:not([data-sig-motion="force"]) gate + the central
+  // [data-sig-motion="force"] restores) and the dead-composite fixes.
+  // The audit report is the authorization for exactly this set.
+  "css/cards.css", // the accordion chevron composite fix + the force gate
+  "css/graph.css", // the force gate on the edge/node stand-down
+  "css/motion.css", // the force gate on every kinetic-suite stand-down
+  "css/nav.css", // the force gate on the nav link stand-down
+  "css/primitives.css", // the force gate on the button/spinner stand-down
+  "css/skeleton.css", // the force gate on the shimmer stand-down
+  "css/timeline.css", // the force gate on the tmanager stand-down
+  "scripts/gates-v400.mjs", // the (cd2) needle follows the force-gated selector shape
 ]);
 let b7Changed = [];
 try {
@@ -1675,6 +1689,7 @@ const SCRIPTS_330_ALLOWED = new Set([
   "scripts/regen-cli-templates.mjs",
   "scripts/verify-standalone.mjs", // 4.0.1: the purity retarget (README zero-allowlist, docs/MIGRATION.md sanctioned)
   "scripts/verify-style-guard.mjs", // 4.2.0: the anti-slop + motion-treaty guard (Chunk 2 prunes the ledger + evolves the ink semantics)
+  "scripts/verify-gpumotion.mjs", // 4.2.1: the springDrive unit battery + the force-aware probe (gate (gdrive))
 ]);
 if (b7Changed.some((f) => f.startsWith("scripts/") && !SCRIPTS_330_ALLOWED.has(f) && !f.startsWith("scripts/goldens/") && !f.startsWith("scripts/fixtures/"))) {
   failures.push("(b7) SAFETY: scripts/ beyond the authorized gates + the certification scripts is LOCKED (this chunk grows only the enumerated gates)");
@@ -3174,7 +3189,10 @@ if (/\[aria-checked="true"\]/.test(formsCssAf.replace(/\/\*[\s\S]*?\*\//g, "").r
     '(af2) an [aria-checked="true"] selector remains OUTSIDE .sig-switch__pill — the state machine must live on the migrated pill only',
   );
 }
-if (!formsCssAf.includes(".sig-switch__pill,\n    .sig-switch__pill::before,")) {
+// 4.2.1: the selectors carry the :root:not([data-sig-motion="force"])
+// exemption prefix (the force attribute steps the mercy aside) — the
+// needle follows the gated shape.
+if (!formsCssAf.includes('.sig-switch__pill,') || !formsCssAf.includes(':root:not([data-sig-motion="force"]) .sig-switch__pill::before,')) {
   failures.push(
     "(af2) the reduced-motion guard must follow the migration — .sig-switch__pill / .sig-switch__pill::before in the prefers-reduced-motion list",
   );
@@ -4185,7 +4203,9 @@ if (!chronicleNode.test(cardsCss26)) {
       "(ring2) .sig-stat-ring must pin width/height off --ring-size with aspect-ratio 1/1 + flex-shrink: 0 — the ring can never balloon in a flex row (the owner's defect #2)",
     );
   }
-  const reducedRing = /@media \(prefers-reduced-motion: reduce\)\s*\{[^@]*\.sig-ring__dial,\s*\n\s*\.sig-ring__detail\s*\{[^}]*transition: none;/s;
+  // 4.2.1: the prefix-tolerant shape — the selectors may carry the
+  // :root:not([data-sig-motion="force"]) exemption prefix.
+  const reducedRing = /@media \(prefers-reduced-motion: reduce\)\s*\{[^@]*\.sig-ring__dial,\s*\n\s*(?::root:not\(\[data-sig-motion="force"\]\)\s*)?\.sig-ring__detail\s*\{[^}]*transition: none;/s;
   if (!reducedRing.test(vizCss30)) {
     failures.push(
       "(ring2) the reduced-motion guard must kill the zoom + the slide (dial + detail, transition: none)",

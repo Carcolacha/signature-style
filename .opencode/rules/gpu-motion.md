@@ -35,6 +35,21 @@ AND reviewed by hand — the guard cannot see intent.
       One central mercy block (css/layers/motion-tokens.css), both triggers
       (`prefers-reduced-motion` + `[data-sig-motion="reduced"]`); no
       per-component media queries.
+- [ ] **THE FORCE EXEMPTION (4.2.1)**: every OS-reduce collapse is gated by
+      `:root:not([data-sig-motion="force"])` (the mercies in motion-tokens.css,
+      tokens.css, signature-style.css AND every per-component stand-down
+      block), with a symmetric `[data-sig-motion="force"]` restore
+      re-declaring the canonical ladder after the reduced override. A page
+      (or the Motion Lab's FORCE preview) that sets the attribute on `<html>`
+      re-enables motion even while the OS says reduce — the answer to the
+      audited "static page on a KDE/XFCE desktop". A
+      `[data-sig-motion="reduced"]` subtree override stays ungated: nearest
+      intent wins. The JS probes respect it too (see below). Scope notes:
+      `css/cascade.css` is byte-frozen (its `.skeleton` stand-down stays
+      OS-driven), `no-preference`-gated ENHANCEMENTS keep their OS gate
+      (they add motion, never strand content), and shadow sheets (wc) honor
+      OS reduce via their own blankets — the attribute cannot reach shadow
+      selectors, only the inherited dial crosses the boundary.
 - [ ] JS animation goes ONLY through `src/motion/gpuMotion.ts`.
 
 ## The gpuMotion.ts contract (what reviewers enforce)
@@ -45,6 +60,27 @@ AND reviewed by hand — the guard cannot see intent.
   `--sig-ease-spring`; gate sg-motion-tokenparity).
 - GPU properties only — a `TypeError` on anything else (loud, dev-time).
 - NEVER `fill: "forwards"` (a persisted animation is a leaked layer lease).
+- `flip()` is commit-safe by construction — its end keyframe IS
+  `transform: none`, the resting cascade state. `spring()` is NOT: with
+  `fill: none` the element snaps back to its cascade state on finish, so
+  the CALLER must commit the end state (styles/class) — via `onSettle`
+  or beforehand. An uncommitted `to` is a snap-back to frame zero.
+- `springDrive()` (4.2.1) — the damped-spring rAF driver writing
+  `--sig-x`/`--sig-y`/`--sig-scale`; the transform formula lives
+  permanently in the CONSUMER's CSS
+  (`translate3d(var(--sig-x,0px),var(--sig-y,0px),0) scale(var(--sig-scale,1))`).
+  One lease per element; re-entry RETARGETS from the current animated
+  values with velocities carried (the driver's reason to exist); the
+  settle writes the EXACT targets (the commit — no fill lease); reduced
+  motion is an honest jump (targets written immediately, `onSettle` still
+  fires); returns a cancel fn (unmount paths must call it). Capability
+  only — NO forced consumer (KineticSurface/TiltSurface already smooth
+  via their 120ms transform transition; the graph drag commits on
+  pointerup). Unit battery: scripts/verify-gpumotion.mjs (`verify:motion`,
+  wired into `npm run verify` as gate (gdrive)).
+- `prefersReducedMotion()` is FORCE-AWARE: html
+  `data-sig-motion="force"` beats the OS reduce signal (the react
+  probes' ancestor walk is nearest-intent: force > reduced > OS).
 - Handlers on `onfinish` AND `oncancel`; `.finished` rejections caught
   (AbortError on cancel is lifecycle, not an error — swallowing it is
   correct, not a bug).
@@ -77,5 +113,11 @@ AND reviewed by hand — the guard cannot see intent.
 4. `contain: paint` clips pseudo-element shadows — contained hosts
    (`.sig-surface-card`) answer with transform-only motion; the
    `.sig-elevate` illusion is for uncontained hosts.
-5. Prefer `clip-path: inset()` over `scaleX` when the animated element has a
+5. A prefixed `var(--transition-*)` is a DEAD COMPOSITE —
+   `transform var(--transition-transform)` doubles the keyword, the
+   declaration drops at computed-value time, and the hover transform
+   SNAPS (computed transition fell back to all/0s — measured). The var
+   is the whole segment or nothing; sg-motion-all now fails the build
+   on any `<prop> var(--transition-*)` prefix.
+6. Prefer `clip-path: inset()` over `scaleX` when the animated element has a
    `border-radius` — scaleX squashes the cap (the ProgressBar retarget).

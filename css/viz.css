@@ -99,7 +99,7 @@
    visitor asked for reduced motion (the base layer's global guard
    also runs). */
 @media (prefers-reduced-motion: reduce) {
-  .sig-progress__fill {
+  :root:not([data-sig-motion="force"]) .sig-progress__fill {
     transition: none;
   }
 }
@@ -262,8 +262,8 @@
 
 /* Motion is a gift, not a requirement — the zoom and the slide snap. */
 @media (prefers-reduced-motion: reduce) {
-  .sig-ring__dial,
-  .sig-ring__detail {
+  :root:not([data-sig-motion="force"]) .sig-ring__dial,
+  :root:not([data-sig-motion="force"]) .sig-ring__detail {
     transition: none;
   }
 }
@@ -373,10 +373,10 @@
 
 /* Motion is a gift, not a requirement — the hover reveals snap instead. */
 @media (prefers-reduced-motion: reduce) {
-  .sig-bars__bar,
-  .sig-bars__value,
-  .sig-area__point,
-  .sig-area__readout {
+  :root:not([data-sig-motion="force"]) .sig-bars__bar,
+  :root:not([data-sig-motion="force"]) .sig-bars__value,
+  :root:not([data-sig-motion="force"]) .sig-area__point,
+  :root:not([data-sig-motion="force"]) .sig-area__readout {
     transition: none;
   }
 }
@@ -412,8 +412,8 @@
 /* Reduced-motion mercy: the line appears DRAWN (dashoffset 0), never
    half-swept or missing — and the ring arc (below) jumps to its value. */
 @media (prefers-reduced-motion: reduce) {
-  .sig-area__line,
-  .sig-spark__line {
+  :root:not([data-sig-motion="force"]) .sig-area__line,
+  :root:not([data-sig-motion="force"]) .sig-spark__line {
     animation: none;
     stroke-dasharray: 1;
     stroke-dashoffset: 0;
@@ -439,7 +439,7 @@ svg[role="progressbar"] circle:nth-of-type(2) {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  svg[role="progressbar"] circle:nth-of-type(2) {
+  :root:not([data-sig-motion="force"]) svg[role="progressbar"] circle:nth-of-type(2) {
     transition: none;
   }
 }

@@ -341,7 +341,10 @@
   .sig-accordion__chevron {
     color: var(--text-muted);
     flex: none;
-    transition: transform var(--transition-transform);
+    /* 4.2.1 dead-composite fix — the var IS the full transition list;
+       the old `transform var(--transition-transform)` prefix doubled
+       the keyword and dropped the whole declaration. */
+    transition: var(--transition-transform);
   }
   .sig-accordion[open] .sig-accordion__chevron {
     transform: rotate(180deg);
@@ -887,31 +890,31 @@
      opacity (4.0.0 — the fallback rides the new grid geometry; the
      accordion's grid-rows glide also stands down). */
   @media (prefers-reduced-motion: reduce) {
-    .sig-action-tile,
-    .sig-flip-inner,
-    .sig-accordion__body,
-    .sig-accordion__chevron,
-    .sig-reference-card__link,
-    .sig-reference-card__anchor {
+    :root:not([data-sig-motion="force"]) .sig-action-tile,
+    :root:not([data-sig-motion="force"]) .sig-flip-inner,
+    :root:not([data-sig-motion="force"]) .sig-accordion__body,
+    :root:not([data-sig-motion="force"]) .sig-accordion__chevron,
+    :root:not([data-sig-motion="force"]) .sig-reference-card__link,
+    :root:not([data-sig-motion="force"]) .sig-reference-card__anchor {
       transition: none;
     }
-    .sig-flip-inner {
+    :root:not([data-sig-motion="force"]) .sig-flip-inner {
       transform: none;
     }
-    .sig-flip-front,
-    .sig-flip-back {
+    :root:not([data-sig-motion="force"]) .sig-flip-front,
+    :root:not([data-sig-motion="force"]) .sig-flip-back {
       backface-visibility: visible;
       -webkit-backface-visibility: visible;
       transition: opacity 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
     }
-    .sig-flip-back {
+    :root:not([data-sig-motion="force"]) .sig-flip-back {
       transform: none;
       opacity: 0;
     }
-    .sig-flip-card[aria-pressed="true"] .sig-flip-back {
+    :root:not([data-sig-motion="force"]) .sig-flip-card[aria-pressed="true"] .sig-flip-back {
       opacity: 1;
     }
-    .sig-flip-card[aria-pressed="true"] .sig-flip-front {
+    :root:not([data-sig-motion="force"]) .sig-flip-card[aria-pressed="true"] .sig-flip-front {
       opacity: 0;
     }
   }

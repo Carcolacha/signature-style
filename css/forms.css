@@ -775,22 +775,22 @@
 
   /* Motion is a gift, not a requirement. */
   @media (prefers-reduced-motion: reduce) {
-    .sig-input,
-    .sig-textarea,
-    .sig-switch__pill,
-    .sig-switch__pill::before,
-    .sig-select__native,
-    .sig-checkbox__input,
-    .sig-checkbox__input::after,
-    .sig-radio-card,
-    .sig-form-field__well,
-    .sig-form-field__info,
-    .sig-form-field__info::after,
-    .sig-password__meter span,
-    .sig-password__pill {
+    :root:not([data-sig-motion="force"]) .sig-input,
+    :root:not([data-sig-motion="force"]) .sig-textarea,
+    :root:not([data-sig-motion="force"]) .sig-switch__pill,
+    :root:not([data-sig-motion="force"]) .sig-switch__pill::before,
+    :root:not([data-sig-motion="force"]) .sig-select__native,
+    :root:not([data-sig-motion="force"]) .sig-checkbox__input,
+    :root:not([data-sig-motion="force"]) .sig-checkbox__input::after,
+    :root:not([data-sig-motion="force"]) .sig-radio-card,
+    :root:not([data-sig-motion="force"]) .sig-form-field__well,
+    :root:not([data-sig-motion="force"]) .sig-form-field__info,
+    :root:not([data-sig-motion="force"]) .sig-form-field__info::after,
+    :root:not([data-sig-motion="force"]) .sig-password__meter span,
+    :root:not([data-sig-motion="force"]) .sig-password__pill {
       transition: none;
     }
-    .sig-form-field__well[data-invalid] {
+    :root:not([data-sig-motion="force"]) .sig-form-field__well[data-invalid] {
       animation: none; /* the shake is motion — it stands down first */
     }
   }

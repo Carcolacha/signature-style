@@ -1643,6 +1643,26 @@ try {
   failures.push(`(pure) could not run verify:standalone — ${(error instanceof Error ? error.message : String(error)).split("\n")[0]}`);
 }
 
+// ---- (gdrive) THE SPRINGDRIVE UNIT BATTERY (4.2.1) --------------------------
+// verify-gpumotion.mjs owns the scan: the damped-spring driver lands,
+// commits its exact targets, retargets on re-entry, cancels cleanly;
+// the force-aware reduced-motion probe and the SPRING_BEZIER parity
+// pin hold. Runs against the COMPILED src/motion/gpuMotion.js — a
+// stale build fails loudly (run `npm run build`).
+try {
+  const gdrive = spawnSync("node", [resolve(root, "scripts/verify-gpumotion.mjs")], {
+    cwd: root,
+    encoding: "utf8",
+  });
+  const out = `${gdrive.stdout ?? ""}${gdrive.stderr ?? ""}`.trim();
+  if (out !== "") console.log(out);
+  if (gdrive.status !== 0) {
+    failures.push("(gdrive) verify-gpumotion FAILED — springDrive misbehaves (rebuild with `npm run build`, see the list above)");
+  }
+} catch (error) {
+  failures.push(`(gdrive) could not run verify-gpumotion — ${(error instanceof Error ? error.message : String(error)).split("\n")[0]}`);
+}
+
 // ---- (sg) THE ANTI-SLOP + MOTION-TREATY GUARD (4.2.0) -----------------------
 // verify-style-guard.mjs owns the scan: 19 anti-slop rules (sg-slop-01..19)
 // + the motion-treaty checks (sg-motion-all/props/mercy) over the fixed

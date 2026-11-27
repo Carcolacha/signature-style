@@ -102,11 +102,18 @@
     font-weight: 600;
   }
 
-  /* Progressive Enhancement doctrine: motion is a gift, not a requirement. */
+  /* Progressive Enhancement doctrine: motion is a gift, not a requirement.
+     THE FORCE EXEMPTION (4.2.1): :root:not([data-sig-motion="force"])
+     lets a page that sets data-sig-motion="force" on <html> (the Motion
+     Lab's FORCE preview, and any consumer answering an OS-reduced
+     desktop like KDE/XFCE) re-enable motion even while the media query
+     matches. The [data-sig-motion="reduced"] subtree override is NOT
+     gated: a manual reduced attribute still wins over force in its own
+     subtree — nearest intent wins, the same rule the dial follows. */
   @media (prefers-reduced-motion: reduce) {
-    *,
-    *::before,
-    *::after {
+    :root:not([data-sig-motion="force"]) *,
+    :root:not([data-sig-motion="force"]) *::before,
+    :root:not([data-sig-motion="force"]) *::after {
       transition-duration: 0.01ms !important;
       animation-duration: 0.01ms !important;
       animation-iteration-count: 1 !important;

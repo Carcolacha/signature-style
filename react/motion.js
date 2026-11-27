@@ -71,18 +71,29 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, } from "reac
 /** Layout effect where a DOM exists, plain effect under SSR (the ThemeProvider pattern). */
 const useIsomorphicLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
 /**
- * THE INSTANT-MOTION PROBE — shared by all three primitives. True when
- * the visitor asked the OS for reduced motion, or when any
- * [data-sig-motion="reduced"] ancestor opts the subtree out (the Motion
- * Lab's preview toggle). Read at effect-time, not render-time — the
- * attribute can be flipped live and the probe must see the CURRENT tree.
+ * THE INSTANT-MOTION PROBE — shared by the kinetic primitives. True when
+ * the visitor asked the OS for reduced motion, or when the NEAREST
+ * [data-sig-motion] ancestor intent says so: a "reduced" ancestor opts
+ * the subtree out (the Motion Lab's preview toggle); a "force" ancestor
+ * overrides BOTH the OS signal and a reduced ancestor OUTSIDE it (the
+ * 4.2.1 force exemption — the attribute walk is nearest-wins, mirroring
+ * how the CSS custom properties resolve). Read at effect-time, not
+ * render-time — the attribute can be flipped live and the probe must
+ * see the CURRENT tree.
  */
 function prefersInstantMotion(el) {
     if (typeof window === "undefined")
         return true;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches)
-        return true;
-    return el?.closest('[data-sig-motion="reduced"]') !== null;
+    let node = el;
+    while (node !== null) {
+        const intent = node.getAttribute("data-sig-motion");
+        if (intent === "force")
+            return false;
+        if (intent === "reduced")
+            return true;
+        node = node.parentElement;
+    }
+    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 /**
  * SPRING PROGRESS — the AnimatedNumber easing, pure and gate-testable.
@@ -261,16 +272,18 @@ export function KineticSurface({ accentToken = "--sig-cyan", className, children
 /* ==========================================================================
    THE GPU ESCAPE HATCH — src/motion/gpuMotion.ts, re-exported (4.2.0
    Chunk 2). CSS is the motion system (css/layers/motion-primitives.css);
-   these four are the sanctioned WAAPI escape hatch for springs from
-   live values, FLIP between measured boxes, and imperative one-shots.
-   prefersReducedMotion is the central probe; animateGPU enforces the
+   these are the sanctioned escape hatches for springs from live values,
+   FLIP between measured boxes, imperative one-shots, and (4.2.1) the
+   springDrive damped-spring driver writing --sig-x/--sig-y/--sig-scale
+   (capability export — no in-tree consumer by doctrine). The
+   prefersReducedMotion probe is force-aware; animateGPU enforces the
    GPU-only keyframe treaty (TypeError otherwise) with CSS.supports
    easing validation; flip() is the transform-only First→Last player;
    spring() rides --sig-ease-spring (the bezier fallback mirrored in
    gpuMotion.ts is pin-parity-checked by sg-motion-tokenparity). No
    choreography/stagger here — the cascade owns it.
    ========================================================================== */
-export { prefersReducedMotion, animateGPU, flip, spring, } from "../src/motion/gpuMotion.js";
+export { prefersReducedMotion, animateGPU, flip, spring, springDrive, } from "../src/motion/gpuMotion.js";
 /* ==========================================================================
    3.9.0 THE COLORFUL KINETIC SUITE — four primitives join the engine,
    same treaty (ONLY transform/opacity/clip-path/registered custom

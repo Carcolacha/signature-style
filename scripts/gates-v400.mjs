@@ -144,8 +144,10 @@ export function gateCd2({ cardsCss, cardsTsx, styles }) {
   if (!row4.includes("align-items: start")) {
     failures.push("(cd2) playground/styles.css .hub__row--4 must carry align-items: start — a closed accordion hugs its header, the row never stretches it");
   }
-  // Reduced motion mercy on the expansion.
-  if (!cardsCss.includes(".sig-accordion__body,\n    .sig-accordion__chevron,")) {
+  // Reduced motion mercy on the expansion. (4.2.1: the block's selectors
+  // carry the :root:not([data-sig-motion="force"]) exemption prefix —
+  // the force attribute steps the mercy aside for a forced page.)
+  if (!cardsCss.includes(':root:not([data-sig-motion="force"]) .sig-accordion__body,\n    :root:not([data-sig-motion="force"]) .sig-accordion__chevron,')) {
     failures.push("(cd2) css/cards.css prefers-reduced-motion block must stand down .sig-accordion__body (the transition: none mercy)");
   }
   return failures;

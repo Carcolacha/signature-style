@@ -123,10 +123,10 @@
 
   /* Motion is a gift, not a requirement. */
   @media (prefers-reduced-motion: reduce) {
-    .sig-btn {
+    :root:not([data-sig-motion="force"]) .sig-btn {
       transition: none;
     }
-    .sig-btn__spinner {
+    :root:not([data-sig-motion="force"]) .sig-btn__spinner {
       animation: none;
     }
   }
