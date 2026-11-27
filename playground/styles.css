@@ -2445,3 +2445,94 @@
     text-align: left;
   }
 }
+
+/* ---- FOCUS-VISIBLE TOKEN RING + PREFERS-CONTRAST (no motion) -----------
+   Additive only; appended BELOW everything; no reordering, no merging.
+   No motion added (the no-motion initiative; the existing motion cascade
+   is preserved exactly; no transition / animation / keyframe additions).
+   `outline` does not affect layout; `color` / `border-color` are not
+   motion. Nothing here touches the frozen surfaces (css/cascade.css,
+   css/overrides.css, css/signature-style.css lines 1-3). 8px spatial
+   grid respected; ink = existing `--sig-*` / structural tokens only;
+   zero hex; zero new tokens; CSS cascade protection holds (new rules
+   appended below existing content). */
+
+/* A keyboard focus ring for every interactive element. Token ring:
+   2px solid + 2px offset (not layout-affecting). Ink = `--sig-accent` when
+   an ancestor sets it, else the structural Flamingo `--color-cake-primary`
+   (the house doctrine ring ink; cf. css/nav.css / css/cascade.css). The
+   zero-specificity `:where(...)` keeps every existing per-element
+   `:focus-visible` rule (gateway, tab, swatch, customizer, …) winning;
+   this only fills gaps for interactive elements with no `:focus-visible`
+   treatment. Keyboard focus (:focus-visible), not mouse focus. */
+:where(
+  a[href],
+  area[href],
+  button:not([disabled]),
+  input:not([disabled]):not([type="hidden"]),
+  select:not([disabled]),
+  textarea:not([disabled]),
+  summary,
+  [role="button"],
+  [role="link"],
+  [role="tab"],
+  [role="menuitem"],
+  [role="menuitemcheckbox"],
+  [role="menuitemradio"],
+  [role="checkbox"],
+  [role="radio"],
+  [role="switch"],
+  [role="option"],
+  [tabindex]:not([tabindex="-1"]),
+  [contenteditable="true"]
+):focus-visible {
+  outline: 2px solid var(--sig-accent, var(--color-cake-primary));
+  outline-offset: 2px;
+}
+
+/* prefers-contrast: more — strengthen hairlines + text contrast.
+   No layout-property changes beyond the contrast scope; no motion. Muted
+   ink lifts to full-strength main ink, strengthening both muted copy AND
+   the 1px `color-mix(... var(--text-muted) ..., transparent)` hairlines;
+   explicit `border-color` on hairline containers completes it. Existing
+   tokens only; nothing re-ordered; appended last so equal specificity
+   wins. */
+@media (prefers-contrast: more) {
+  :root {
+    --text-muted: var(--text-main);
+  }
+
+  /* hairlines: 1px muted hairlines strengthen to full main-ink hairlines
+     (border-color only — no width/padding/margin/layout change) */
+  .hub__topbar,
+  .hub__shortcuts-card,
+  .hub__mini-card,
+  .hub__clipping,
+  .hub__mode-toggle,
+  .pattern-frame,
+  .pattern-frame__head,
+  .pattern-frame__tabs,
+  .pattern-frame__preview,
+  .pattern-frame__code,
+  .studio__set-head,
+  .studio__customizer-section,
+  .studio__contrast-badge,
+  .studio__contrast-swatch,
+  .studio__shell-column,
+  .studio__mini-tile,
+  .graph-studio__stage-wrap,
+  .graph-studio__edge-row,
+  .graph-studio__connected,
+  .graph-studio__seg,
+  .graph-studio__zoom,
+  .graph-studio__help,
+  .graph-studio__latency,
+  .graph-hud,
+  .motion-lab__bar,
+  .motion-lab__seg-btn,
+  .tpl-studio__bar,
+  .tpl-studio__stage-wrap,
+  .tpl-studio__code {
+    border-color: var(--text-main);
+  }
+}
