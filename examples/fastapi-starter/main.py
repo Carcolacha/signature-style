@@ -27,9 +27,10 @@ SCHEMA_V3.md's table describes.
 from __future__ import annotations
 
 import json
+from collections.abc import Awaitable, Callable
 from typing import Any
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 
 import database
@@ -63,6 +64,8 @@ app = FastAPI(
 
 # CORS — the playground dev server is the only sanctioned origin (the
 # rehearsal rig); tighten before ever exposing this beyond localhost.
+# STRICT: allow_origins names EXACTLY the dev origin http://localhost:5173;
+# no wildcard origin and no origin-pattern matching.
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173"],
@@ -70,6 +73,63 @@ app.add_middleware(
     allow_methods=["GET", "POST"],
     allow_headers=["*"],
 )
+
+
+# The auto-generated documentation pages (FastAPI defaults); the CSP below
+# is scoped to these paths only.
+_DOCS_PATHS = frozenset({"/docs", "/redoc"})
+
+# Conservative Content-Security-Policy for the docs pages: default-deny,
+# no eval, no objects, no framing, no base-tag hijack, no external form
+# targets, assets only from self + FastAPI's pinned CDN + font origins.
+# Scripts: NO 'unsafe-inline' — the one inline init script FastAPI 0.115.6
+# emits on /docs is allowlisted by its exact sha256. Inline STYLE is
+# required (Swagger UI / ReDoc inject runtime styles); styles can't run
+# script, so that grant stays narrow. ReDoc additionally pulls fonts.
+_DOCS_CSP = "; ".join(
+    [
+        "default-src 'self'",
+        "script-src 'self' https://cdn.jsdelivr.net "
+        "'sha256-QOOQu4W1oxGqd2nbXbxiA1Di6OHQOLQD+o+G9oWL8YY='",
+        "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com",
+        "img-src 'self' data: https://fastapi.tiangolo.com",
+        "font-src 'self' https://cdn.jsdelivr.net https://fonts.gstatic.com data:",
+        "connect-src 'self'",
+        "worker-src 'self' blob:",
+        "object-src 'none'",
+        "base-uri 'self'",
+        "form-action 'self'",
+        "frame-ancestors 'none'",
+    ]
+)
+
+
+@app.middleware("http")
+async def security_headers(
+    request: Request,
+    call_next: Callable[[Request], Awaitable[Response]],
+) -> Response:
+    """Baseline security headers on EVERY response (zero new dependencies).
+
+    Conservative values, no CORS interference:
+    - X-Content-Type-Options: nosniff   (no MIME sniffing)
+    - X-Frame-Options: DENY             (never embeddable; clickjacking)
+    - Referrer-Policy: no-referrer      (no referrer leakage)
+    """
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    # Conservative CSP for the auto-generated DOCS pages only. FastAPI
+    # 0.115.6 (pinned) serves Swagger UI / ReDoc from cdn.jsdelivr.net,
+    # loads fonts from fonts.googleapis.com/fonts.gstatic.com, emits ONE
+    # inline init <script>, allows runtime-injected inline styles, uses
+    # blob: workers, data: images, and a fastapi.tiangolo.com favicon.
+    # Nothing else is allowed; API responses stay CSP-free (no rendering).
+    if request.url.path in _DOCS_PATHS:
+        response.headers["Content-Security-Policy"] = _DOCS_CSP
+    return response
+
 
 # The 422 validation shape rides FastAPI's default; the ApiError envelope
 # is the documented every-error BODY for the 404/conflict paths below.
