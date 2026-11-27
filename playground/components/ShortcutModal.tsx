@@ -8,7 +8,9 @@
  * THE MODAL CONVENTIONS (the Pruning Protocol — no second anatomy): the
  * package's own `.sig-modal-backdrop` scrim + `.sig-modal-close` button,
  * the z-50 modal rung via the package css; Escape and the backdrop
- * close; focus starts on the card; role="dialog" + aria-modal.
+ * close; a native `<dialog>` element (implicit role="dialog") labelled
+ * by its `<h2>` (aria-labelledby, with aria-label fallback) + aria-modal;
+ * focus starts on the card and RETURNS TO THE INVOKER on close.
  *
  * Every shortcut wears a `<kbd class="sig-action-tile__kbd">` chip (the
  * ActionTile's mono kbd anatomy — one kbd style, zero new chrome).
@@ -41,29 +43,47 @@ const SHORTCUTS: ReadonlyArray<ShortcutRow> = [
 ];
 
 export function ShortcutModal({ onClose }: ShortcutModalProps) {
-  const cardRef = useRef<HTMLDivElement>(null);
+  const cardRef = useRef<HTMLDialogElement>(null);
+  // Latest `onClose` without re-running the mount-only focus effect.
+  const onCloseRef = useRef(onClose);
   useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
+  // Accessible focus handling (mount-only): remember the invoker BEFORE
+  // moving focus, focus the dialog, handle Escape, and RETURN FOCUS to the
+  // invoker on close. Structure/semantics only — no motion added.
+  useEffect(() => {
+    const active = document.activeElement;
+    const invoker = active instanceof HTMLElement ? active : null;
+
     cardRef.current?.focus();
+
     const onKeyDown = (domEvent: KeyboardEvent): void => {
-      if (domEvent.key === "Escape") onClose();
+      if (domEvent.key === "Escape") onCloseRef.current();
     };
     document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [onClose]);
+
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      if (invoker && invoker.isConnected) invoker.focus();
+    };
+  }, []);
 
   return createPortal(
     <div className="sig-modal-backdrop" onClick={onClose} data-testid="shortcut-modal">
-      <div
+      <dialog
         ref={cardRef}
         className="hub__shortcuts-card"
-        role="dialog"
+        open
         aria-modal="true"
         aria-label="Keyboard shortcuts"
+        aria-labelledby="shortcut-modal-title"
         tabIndex={-1}
         onClick={(domEvent) => domEvent.stopPropagation()}
       >
         <div className="hub__shortcuts-row">
-          <h2>Keyboard shortcuts</h2>
+          <h2 id="shortcut-modal-title">Keyboard shortcuts</h2>
           <button className="sig-modal-close" type="button" aria-label="Close" onClick={onClose}>
             <Icon name="X" aria-hidden />
           </button>
@@ -74,7 +94,7 @@ export function ShortcutModal({ onClose }: ShortcutModalProps) {
             <span>{shortcut.description}</span>
           </div>
         ))}
-      </div>
+      </dialog>
     </div>,
     document.body,
   );
