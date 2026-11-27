@@ -113,7 +113,12 @@
    primitive lives for uncontained hosts in css/layers/
    motion-primitives.css. */
 .sig-surface-card--interactive {
-  transition: transform var(--transition-transform);
+  /* 4.2.1 dead-composite fix: the var IS the full transition list
+     (--transition-transform expands to "transform 0.3s …"). Prefixing a
+     property before it doubles the `transform` keyword, the declaration
+     drops at computed-value time, and the hover lift snaps silently
+     (measured: computed transition-property "all", duration "0s"). */
+  transition: var(--transition-transform);
 }
 
 .sig-surface-card--interactive:hover {

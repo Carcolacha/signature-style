@@ -165,8 +165,13 @@ const SURFACE_CSS = `
      only the composited transform transitions. The old box-shadow +
      transition-standard segment was a dead composite (the var expands
      to a full transition list) AND a shadow is never a transition
-     target — the hover shadow swap is an instant paint change now. */
-  transition: transform var(--transition-transform);
+     target — the hover shadow swap is an instant paint change now.
+     4.2.1 dead-composite fix: the SAME trap bit this line — prefixing
+     transform before var(--transition-transform) doubled the keyword
+     and dropped the declaration (computed transition fell back to
+     all/0s, the hover lift snapped). The bare var is the sanctioned
+     spelling (css/viz.css was already correct). */
+  transition: var(--transition-transform);
 }
 :host([interactive]) .card:hover {
   transform: translateY(-2px);

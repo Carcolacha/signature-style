@@ -98,7 +98,7 @@ const CURATED_SANCTIONS = [
   { rule: "sg-motion-props", file: "css/skeleton.css", line: 37,
     reason: "skeleton shimmer: background-position sweep is PAINT-ONLY (no layout, no composite)",
     added: BASELINE_ADDED, removedIn: null },
-  { rule: "sg-motion-props", file: "wc/src/elements.ts", line: 400,
+  { rule: "sg-motion-props", file: "wc/src/elements.ts", line: 404,
     reason: "the wc StatRing arc: stroke-dashoffset glides on the spring (cf. css/viz.css:420)",
     added: BASELINE_ADDED, removedIn: null },
   { rule: "sg-motion-props", file: "css/viz.css", line: 406,
@@ -158,7 +158,7 @@ const RULES = {
   "sg-slop-17": "made-up stats (Nx / N%) without a sig-verified-stat marker",
   "sg-slop-18": "runs of two-word sentences in UI copy",
   "sg-slop-19": "scroll-reveal fades (IntersectionObserver) targeting sections",
-  "sg-motion-all": "transition: all, or an invalid <prop> var(--transition-standard) composite (the var is a full list — the declaration drops)",
+  "sg-motion-all": "transition: all, or an invalid <prop> var(--transition-*) composite (the var expands to a full transition list — the declaration drops; --transition-standard and --transition-transform are both full lists)",
   "sg-motion-props": "non-composited animated properties (transition/@keyframes targets)",
   "sg-motion-mercy": "motion-bearing CSS without a reduced-motion story",
   "sg-motion-tokenparity": "gpuMotion.ts SPRING_BEZIER must byte-match css/layers/motion-tokens.css --sig-ease-spring",
@@ -817,6 +817,15 @@ function checkMotionProps(src, starts, file, report) {
       continue;
     }
     if (d.value.includes("var(--transition-standard)") && d.value.trim() !== "var(--transition-standard)") {
+      report.add("sg-motion-all", file, line, `transition: ${d.value.slice(0, 70)} (dead composite — the var expands to a full transition list)`);
+      continue;
+    }
+    // 4.2.1: the SAME trap generalized — any var(--transition-*) is a
+    // full transition list; a segment that prefixes a property before
+    // one (`transform var(--transition-transform)`) doubles the keyword
+    // and the declaration drops at computed-value time. Measured live:
+    // computed transition fell back to all/0s (the silent hover snap).
+    if (/var\(--transition-/.test(d.value) && !d.value.trim().startsWith("var(")) {
       report.add("sg-motion-all", file, line, `transition: ${d.value.slice(0, 70)} (dead composite — the var expands to a full transition list)`);
       continue;
     }
