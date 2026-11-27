@@ -7,3 +7,11 @@ playground/dist/
 .vite-*.log
 __pycache__/
 *.pyc
+
+# visual-critic-loop run infra (untracked by design; the loop's merge
+# gate requires a clean base tree)
+/GOAL.md
+/queue/
+/journal/
+/runs/
+/.worktrees/
