@@ -104,6 +104,48 @@ _DOCS_CSP = "; ".join(
 )
 
 
+# Request-size guard: reject bodies larger than 1 MiB (1048576 bytes)
+# with 413 before any handler runs. A malformed or negative
+# Content-Length is treated as oversized. Zero new dependencies.
+MAX_REQUEST_BYTES = 1 * 1024 * 1024  # 1 MiB request-body limit
+
+
+def _apply_baseline_security_headers(response: Response) -> None:
+    """Baseline security headers on EVERY response (zero new dependencies).
+
+    Conservative values, no CORS interference:
+    - X-Content-Type-Options: nosniff   (no MIME sniffing)
+    - X-Frame-Options: DENY             (never embeddable; clickjacking)
+    - Referrer-Policy: no-referrer      (no referrer leakage)
+    """
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "no-referrer"
+
+
+def _request_too_large() -> Response:
+    """413 response that still carries the baseline security headers."""
+    response = Response(status_code=413)
+    _apply_baseline_security_headers(response)
+    return response
+
+
+def _content_length_too_large(raw_content_length: str | None) -> bool:
+    """True when Content-Length is oversized, malformed, or negative.
+
+    Content-Length is `1*DIGIT` per RFC 9110; an absent header is fine
+    (no body declared). Anything present that is empty, signed, fractional,
+    non-ASCII, or non-numeric — or a value above MAX_REQUEST_BYTES, or a
+    negative number — is treated as oversized.
+    """
+    if raw_content_length is None:
+        return False
+    text = raw_content_length.strip()
+    if not text or not text.isascii() or not text.isdigit():
+        return True
+    return int(text, 10) > MAX_REQUEST_BYTES
+
+
 @app.middleware("http")
 async def security_headers(
     request: Request,
@@ -116,10 +158,12 @@ async def security_headers(
     - X-Frame-Options: DENY             (never embeddable; clickjacking)
     - Referrer-Policy: no-referrer      (no referrer leakage)
     """
+    # 1 MiB request-body guard: reject oversized/malformed Content-Length
+    # before any handler runs; 413 keeps the baseline security headers.
+    if _content_length_too_large(request.headers.get("content-length")):
+        return _request_too_large()
     response = await call_next(request)
-    response.headers["X-Content-Type-Options"] = "nosniff"
-    response.headers["X-Frame-Options"] = "DENY"
-    response.headers["Referrer-Policy"] = "no-referrer"
+    _apply_baseline_security_headers(response)
     # Conservative CSP for the auto-generated DOCS pages only. FastAPI
     # 0.115.6 (pinned) serves Swagger UI / ReDoc from cdn.jsdelivr.net,
     # loads fonts from fonts.googleapis.com/fonts.gstatic.com, emits ONE
