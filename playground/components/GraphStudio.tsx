@@ -280,6 +280,14 @@ export function GraphStudioView({
   const [view, setView] = useState<GraphView>({ x: 0, y: 0, zoom: 1 });
   // THE INSPECTOR COLLAPSE — the ✕ hides it until the next selection.
   const [inspectorOpen, setInspectorOpen] = useState(true);
+  // 4.3.1 — OS REDUCED-MOTION BYPASS: auto-force live springs on desktops
+  // where OS animation effects are off, with a one-click toggle in the HUD.
+  const [motionMode, setMotionMode] = useState<"auto" | "force" | "reduced">(() =>
+    typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      ? "force"
+      : "auto",
+  );
+  const motionLive = motionMode !== "reduced";
   // THE 4.0.0 DESTRUCTIVE NORM — the two pending-confirm slots: the
   // node delete (the inspector button OR the Delete/Backspace key on a
   // selected node) and the canvas reset (the dock button). The commits
@@ -340,6 +348,18 @@ export function GraphStudioView({
 
   // THE AI EXPAND INPUT — every label on the canvas (the dedupe set).
   const allLabels = useMemo(() => graph.map((node) => node.label), [graph]);
+
+  // LIVE SEARCH MATCH COUNT — matches label, note, or tags.
+  const matchedCount = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (q === "") return graph.length;
+    return graph.filter(
+      (node) =>
+        node.label.toLowerCase().includes(q) ||
+        (node.note ?? "").toLowerCase().includes(q) ||
+        (node.tags ?? []).some((tag) => tag.toLowerCase().includes(q)),
+    ).length;
+  }, [graph, searchQuery]);
 
   const tagsDraftText = Array.isArray(draft.tags) ? draft.tags.join(", ") : "";
   const tagsPreview = tagsDraftText
@@ -590,6 +610,7 @@ export function GraphStudioView({
           positions={positions ?? {}}
           layoutMode={layoutMode}
           view={view}
+          motionOverride={motionMode}
         />
       </div>
 
@@ -600,13 +621,30 @@ export function GraphStudioView({
         aria-label="Graph canvas tools"
         data-testid="studio-toolbar"
       >
-        <Input
-          value={searchQuery}
-          placeholder="Search nodes…"
-          aria-label="Search nodes"
-          data-testid="studio-search"
-          onChange={(event) => setSearchQuery(event.target.value)}
-        />
+        <div className="graph-studio__search-wrap">
+          <Input
+            value={searchQuery}
+            placeholder="Search nodes…"
+            aria-label="Search nodes"
+            data-testid="studio-search"
+            onChange={(event) => setSearchQuery(event.target.value)}
+          />
+          {searchQuery !== "" && (
+            <>
+              <button
+                type="button"
+                className="view-bar__clear"
+                aria-label="Clear node search"
+                onClick={() => setSearchQuery("")}
+              >
+                ×
+              </button>
+              <span className="graph-studio__search-meta" data-testid="studio-search-count">
+                {matchedCount} / {graph.length}
+              </span>
+            </>
+          )}
+        </div>
         <div className="graph-studio__seg" role="group" aria-label="Layout mode" data-testid="studio-layout-seg">
           {LAYOUT_MODES.map((mode) => (
             <button
@@ -643,9 +681,18 @@ export function GraphStudioView({
           >
             −
           </button>
-          <span className="graph-studio__zoom-readout" aria-live="polite">
+          <button
+            type="button"
+            className="graph-studio__zoom-readout graph-studio__zoom-reset"
+            aria-label="Reset layout and zoom"
+            title="Reset layout and zoom"
+            onClick={() => {
+              graphRef.current?.autoArrange();
+              toast("success", "Layout and zoom reset.");
+            }}
+          >
             {Math.round(view.zoom * 100)}%
-          </span>
+          </button>
           <button
             type="button"
             className="graph-studio__zoom-btn"
@@ -659,6 +706,15 @@ export function GraphStudioView({
         <span className="graph-studio__count" data-testid="studio-count">
           Nodes {graph.length}, Edges {edgeCount}
         </span>
+        <button
+          type="button"
+          className="graph-studio__motion-btn"
+          aria-pressed={motionLive}
+          data-testid="studio-motion-toggle"
+          onClick={() => setMotionMode((current) => (current === "reduced" ? "force" : "reduced"))}
+        >
+          {motionLive ? "Motion: Live" : "Motion: Reduced"}
+        </button>
         {hudSlot}
         {onOpenShortcuts !== undefined && (
           <button
@@ -680,6 +736,27 @@ export function GraphStudioView({
         aria-label="Graph actions"
         data-testid="studio-dock"
       >
+        {selectedNode !== null ? (
+          <span className="graph-studio__selection-pill" data-testid="studio-selection-pill">
+            <span
+              className="graph-studio__selection-dot"
+              style={{ background: `var(${selectedNode.categoryToken})` }}
+              aria-hidden="true"
+            />
+            {selectedNode.label}
+          </span>
+        ) : (
+          graph[0] !== undefined && (
+            <button
+              type="button"
+              className="graph-studio__motion-btn"
+              data-testid="studio-selection-pill"
+              onClick={() => graphRef.current?.selectNode(graph[0].id)}
+            >
+              Select Root
+            </button>
+          )
+        )}
         <Button
           variant="secondary"
           size="sm"

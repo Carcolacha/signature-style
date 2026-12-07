@@ -22,7 +22,7 @@
  */
 import { readFileSync } from "node:fs";
 import { resolve, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "..");
@@ -61,7 +61,7 @@ function pump(frames) {
 }
 
 const { springDrive, prefersReducedMotion } = await import(
-  resolve(root, "src/motion/gpuMotion.js")
+  pathToFileURL(resolve(root, "src/motion/gpuMotion.js")).href
 );
 
 /** A fake element that records custom-property writes. */

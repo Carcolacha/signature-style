@@ -1,0 +1,45 @@
+# Automated secret detection and static security analysis before commits reach version control.
+# Install with: pip install pre-commit && pre-commit install
+
+repos:
+  # 1. Gitleaks: Fast, industry-standard secret and credential scanner
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.21.2
+    hooks:
+      - id: gitleaks
+        name: Detect hardcoded secrets with Gitleaks
+        description: Scans staged files for API keys, tokens, passwords, and private keys.
+
+  # 2. Detect-Secrets: High-entropy string and baseline secret detector
+  - repo: https://github.com/Yelp/detect-secrets
+    rev: v1.5.0
+    hooks:
+      - id: detect-secrets
+        name: Scan for high-entropy secrets
+        args: ['--baseline', '.secrets.baseline']
+        exclude: package-lock.json|yarn.lock|pnpm-lock.yaml
+
+  # 3. Standard Pre-Commit Hygiene & File Safety Hooks
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: detect-private-key
+        name: Block SSH, PGP, and RSA private keys
+      - id: check-added-large-files
+        name: Prevent accidental database dumps or large binary commits
+        args: ['--maxkb=1024']
+      - id: check-merge-conflict
+        name: Check for unresolved merge conflict strings
+      - id: check-yaml
+        name: Validate YAML syntax
+      - id: check-json
+        name: Validate JSON syntax
+
+  # 4. Semgrep: Lightweight Static Application Security Testing (SAST)
+  # Catches common AI-generated flaws (SQLi, XSS, insecure deserialization, command injection)
+  - repo: https://github.com/semgrep/semgrep
+    rev: v1.99.0
+    hooks:
+      - id: semgrep
+        name: Run Semgrep security audit
+        args: ['--config=auto', '--error', '--skip-unknown-extensions']

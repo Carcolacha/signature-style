@@ -79,3 +79,7 @@
     background: var(--bg-surface);
   }
 }
+[data-sig-motion="reduced"] .sig-skeleton {
+  animation: none;
+  background: var(--bg-surface);
+}

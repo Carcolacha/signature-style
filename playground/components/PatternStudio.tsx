@@ -14,7 +14,7 @@
  * previews are compact studio-local compositions defined below; state
  * is frame-local so frames never leak into each other.
  */
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 // 3.4.0 — THE ZERO-REACT SURFACE: this side-effect import registers the
 // six sig-* custom elements through the package exports map
@@ -80,6 +80,7 @@ import type {
   GraphNode,
 } from "@carcolacha/signature-style/react";
 import { PatternFrame } from "./PatternFrame.js";
+import type { FrameTab } from "./PatternFrame.js";
 import { SNIPPETS, SET_NAMES, SET_BLURBS } from "../snippets.js";
 import type { SetId } from "../snippets.js";
 
@@ -1141,7 +1142,38 @@ export function PatternStudioView({
     if (onSetChange !== undefined) onSetChange(set);
     else setFallbackSet(set);
   };
+  const [query, setQuery] = useState("");
+  const [globalTab, setGlobalTab] = useState<FrameTab>("preview");
+  const [tabEpoch, setTabEpoch] = useState(0);
+  const [customizerOpen, setCustomizerOpen] = useState(true);
+
+  const normalizedQuery = query.trim().toLowerCase();
+  const matchesFrame = (id: SetId, key: string): boolean => {
+    if (normalizedQuery === "") return true;
+    const snippet = SNIPPETS[key];
+    return (
+      key.toLowerCase().includes(normalizedQuery) ||
+      (snippet?.componentName ?? "").toLowerCase().includes(normalizedQuery) ||
+      SET_NAMES[id].toLowerCase().includes(normalizedQuery) ||
+      SET_BLURBS[id].toLowerCase().includes(normalizedQuery) ||
+      (snippet?.jsx ?? "").toLowerCase().includes(normalizedQuery)
+    );
+  };
+
+  const totalCount = useMemo(
+    () => SET_ORDER.reduce((sum, id) => sum + setCount(id), 0),
+    [],
+  );
+
   const visibleSets = activeSet === "all" ? SET_ORDER : [activeSet];
+  const matchedVisibleCount = useMemo(
+    () =>
+      visibleSets.reduce(
+        (sum, id) => sum + SET_FRAMES[id].filter((key) => matchesFrame(id, key)).length,
+        0,
+      ),
+    [visibleSets, normalizedQuery],
+  );
 
   return (
     <div className="studio" data-testid="pattern-studio">
@@ -1154,71 +1186,157 @@ export function PatternStudioView({
         >
           <span className="studio__set-num">All</span>
           <span className="studio__set-name">every set</span>
-          <span className="studio__set-count">{SET_ORDER.reduce((sum, id) => sum + setCount(id), 0)}</span>
+          <span className="studio__set-count">{totalCount}</span>
         </button>
-        {SET_ORDER.map((id) => (
-          <button
-            key={id}
-            type="button"
-            className="studio__set-link"
-            aria-pressed={activeSet === id}
-            onClick={() => setActiveSet(id)}
-            data-testid={`studio-set-${id}`}
-          >
-            <span className="studio__set-num">Set {id}</span>
-            <span className="studio__set-name">{SET_NAMES[id]}</span>
-            <span className="studio__set-count">{setCount(id)}</span>
-          </button>
-        ))}
+        {SET_ORDER.map((id) => {
+          const matchingInSet = SET_FRAMES[id].filter((key) => matchesFrame(id, key)).length;
+          return (
+            <button
+              key={id}
+              type="button"
+              className="studio__set-link"
+              aria-pressed={activeSet === id}
+              data-empty={normalizedQuery !== "" && matchingInSet === 0 ? "true" : undefined}
+              onClick={() => setActiveSet(id)}
+              data-testid={`studio-set-${id}`}
+            >
+              <span className="studio__set-num">Set {id}</span>
+              <span className="studio__set-name">{SET_NAMES[id]}</span>
+              <span className="studio__set-count">
+                {normalizedQuery === "" ? setCount(id) : `${matchingInSet}/${setCount(id)}`}
+              </span>
+            </button>
+          );
+        })}
       </nav>
       <div className="studio__stream">
-        {customizer !== undefined && (
+        <div className="view-bar" role="region" aria-label="Pattern Studio controls" data-testid="studio-bar">
+          <div className="view-bar__search-wrap">
+            <input
+              type="search"
+              className="view-bar__search"
+              value={query}
+              placeholder="Filter patterns…"
+              aria-label="Filter patterns"
+              data-testid="studio-search"
+              onChange={(event) => setQuery(event.target.value)}
+            />
+            {query !== "" && (
+              <button
+                type="button"
+                className="view-bar__clear"
+                aria-label="Clear pattern filter"
+                onClick={() => setQuery("")}
+              >
+                ×
+              </button>
+            )}
+          </div>
+          <div className="view-bar__group" role="group" aria-label="Switch all frames">
+            <span className="view-bar__label">Frames</span>
+            {(["preview", "jsx", "html"] as const).map((tab) => (
+              <button
+                key={tab}
+                type="button"
+                className="view-bar__seg-btn"
+                aria-pressed={globalTab === tab}
+                data-testid={`studio-global-tab-${tab}`}
+                onClick={() => {
+                  setGlobalTab(tab);
+                  setTabEpoch((epoch) => epoch + 1);
+                }}
+              >
+                {tab === "preview" ? "Preview" : tab.toUpperCase()}
+              </button>
+            ))}
+          </div>
+          {customizer !== undefined && (
+            <button
+              type="button"
+              className="view-bar__seg-btn"
+              aria-pressed={customizerOpen}
+              aria-expanded={customizerOpen}
+              data-testid="studio-customizer-toggle"
+              onClick={() => setCustomizerOpen((open) => !open)}
+            >
+              {customizerOpen ? "Hide Customizer" : "Show Customizer"}
+            </button>
+          )}
+          <div className="view-bar__readout">
+            <span className="view-bar__pill" data-testid="studio-match-count">
+              {matchedVisibleCount} of {totalCount} patterns
+            </span>
+            <button
+              type="button"
+              className="view-bar__seg-btn"
+              onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+            >
+              Top
+            </button>
+          </div>
+        </div>
+        {customizer !== undefined && customizerOpen && (
           <div className="studio__customizer-slot" data-testid="studio-customizer-slot">
             {customizer}
           </div>
         )}
-        {visibleSets.map((id) => (
-          <section key={id} className="studio__set" data-sig-set-section={id} aria-label={SET_NAMES[id]}>
-            <header className="studio__set-head">
-              <h2 className="studio__set-title">
-                {SET_NAMES[id]}
-              </h2>
-              <span className="studio__set-badge">{setCount(id)} patterns</span>
-            </header>
-            <p className="studio__blurb">{SET_BLURBS[id]}</p>
-            <div className="studio__frames">
-              {SET_FRAMES[id].map((key) => {
-                const snippet = SNIPPETS[key];
-                const preview = PREVIEWS[key];
-                if (snippet === undefined) {
-                  return (
-                    <EmptyState
-                      key={key}
-                      icon="Bug"
-                      title="Registry gap"
-                      message={`No snippet registered for ${key}.`}
-                    />
-                  );
-                }
-                return (
-                  <PatternFrame
-                    key={key}
-                    setId={id}
-                    setName={SET_NAMES[id]}
-                    componentName={snippet.componentName}
-                    snippet={snippet}
-                  >
-                    {preview === undefined ? (
-                      <EmptyState icon="Hammer" title="Preview in the workshop" message="This pattern's live preview ships next." />
-                    ) : (
-                      preview
-                    )}
-                  </PatternFrame>
-                );
-              })}
-            </div>
-          </section>
-        ))}
+        {matchedVisibleCount === 0 ? (
+          <EmptyState
+            icon="Search"
+            title="No matching patterns"
+            message={`No components matched "${query.trim()}". Clear the filter or switch sets.`}
+            action={{ label: "Clear filter", onClick: () => setQuery("") }}
+          />
+        ) : (
+          visibleSets.map((id) => {
+            const keys = SET_FRAMES[id].filter((key) => matchesFrame(id, key));
+            if (keys.length === 0) return null;
+            return (
+              <section key={id} className="studio__set" data-sig-set-section={id} aria-label={SET_NAMES[id]}>
+                <header className="studio__set-head">
+                  <h2 className="studio__set-title">
+                    {SET_NAMES[id]}
+                  </h2>
+                  <span className="studio__set-badge">{keys.length} patterns</span>
+                </header>
+                <p className="studio__blurb">{SET_BLURBS[id]}</p>
+                <div className="studio__frames">
+                  {keys.map((key) => {
+                    const snippet = SNIPPETS[key];
+                    const preview = PREVIEWS[key];
+                    if (snippet === undefined) {
+                      return (
+                        <EmptyState
+                          key={key}
+                          icon="Bug"
+                          title="Registry gap"
+                          message={`No snippet registered for ${key}.`}
+                        />
+                      );
+                    }
+                    return (
+                      <PatternFrame
+                        key={key}
+                        setId={id}
+                        setName={SET_NAMES[id]}
+                        componentName={snippet.componentName}
+                        snippet={snippet}
+                        forcedTab={globalTab}
+                        forcedTabEpoch={tabEpoch}
+                      >
+                        {preview === undefined ? (
+                          <EmptyState icon="Hammer" title="Preview in the workshop" message="This pattern's live preview ships next." />
+                        ) : (
+                          preview
+                        )}
+                      </PatternFrame>
+                    );
+                  })}
+                </div>
+              </section>
+            );
+          })
+        )}
       </div>
     </div>
   );

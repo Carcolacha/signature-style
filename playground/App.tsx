@@ -233,6 +233,7 @@ import {
   CommandPalette,
   Breadcrumbs,
   ConfirmDialog,
+  EmptyState,
   Icon,
   isTypingTarget,
   SkeletonLine,
@@ -850,6 +851,13 @@ function Shell() {
   const [view, setView] = useState<View>(
     () => HREF_TO_VIEW[window.location.hash] ?? "dashboard",
   );
+  useEffect(() => {
+    const onHashChange = () => {
+      setView(HREF_TO_VIEW[window.location.hash] ?? "dashboard");
+    };
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
+  }, []);
   // 3.6.0 — THE WORKSPACE + THE REPOSITORY REHEARSAL: one hook owns the
   // persisted sig.workspace.v3.* arrays; writes ALSO ride the
   // WorkspaceRepository adapter (the latency toggle simulates the async
@@ -1171,18 +1179,40 @@ function Shell() {
         />
       ) : (
         <div className="sig-shell">
-        {/* 2.9.0 — THE TOPBAR: breadcrumbs + the ⌘K trigger. */}
+        {/* 2.9.0 — THE TOPBAR: breadcrumbs + theme switcher + ⌘K trigger. */}
         <div className="hub__topbar">
           <Breadcrumbs items={topbarCrumbs} label="You are here" />
-          <button
-            type="button"
-            className="hub__cmdbar-trigger"
-            data-testid="palette-trigger"
-            onClick={() => setPaletteOpen(true)}
-          >
-            Commands
-            <kbd className="sig-action-tile__kbd">⌘K</kbd>
-          </button>
+          <div className="hub__topbar-actions">
+            <div className="hub__theme-seg" role="group" aria-label="Surface theme" data-testid="topbar-theme-switcher">
+              {(
+                [
+                  { id: "mocha", label: "Mocha" },
+                  { id: "oled", label: "OLED" },
+                  { id: "daylight", label: "Daylight" },
+                ] as const
+              ).map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  className="hub__theme-btn"
+                  aria-pressed={sig.theme === item.id}
+                  data-testid={`topbar-theme-${item.id}`}
+                  onClick={() => sig.setTheme(item.id)}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              className="hub__cmdbar-trigger"
+              data-testid="palette-trigger"
+              onClick={() => setPaletteOpen(true)}
+            >
+              Commands
+              <kbd className="sig-action-tile__kbd">⌘K</kbd>
+            </button>
+          </div>
         </div>
         <PageHero title={hero.title} subtitle={hero.sub} />
         {view === "dashboard" ? (
@@ -1304,6 +1334,26 @@ function Shell() {
   );
 }
 
+const QUICK_CHECKIN_ROSTER: ReadonlyArray<{
+  name: string;
+  attendance: Member["attendance"];
+  allocation: number;
+}> = [
+  { name: "Elena Park", attendance: "confirmed", allocation: 180 },
+  { name: "Marcus Silva", attendance: "confirmed", allocation: 150 },
+  { name: "Sora Takahashi", attendance: "pending", allocation: 120 },
+  { name: "Devon Brooks", attendance: "confirmed", allocation: 220 },
+];
+
+const DECK_PROMPTS: ReadonlyArray<{ front: string; back: string }> = [
+  { front: "Dare: sing the chorus", back: "…or forfeit 10 points" },
+  { front: "Constraint: zero-hex token", back: "…map every color to --sig-*" },
+  { front: "Challenge: 60fps spring", back: "…transform and opacity only" },
+  { front: "Wildcard: tie-break round", back: "…winner sets the next benchmark" },
+];
+
+type AttendanceFilter = "all" | Member["attendance"];
+
 /**
  * The dashboard — view state + THE LIVE LEDGER (2.5.0). The members
  * array lives HERE (above the module switch) so checking in survives
@@ -1317,7 +1367,9 @@ function DashboardView({
   registerSimRunner: (runner: (() => void) | null) => void;
   triggerSim: () => void;
 }) {
+  const toast = useToast();
   const [moduleId, setModuleId] = useState<ModuleId>("core");
+  const [attendanceFilter, setAttendanceFilter] = useState<AttendanceFilter>("all");
   // THE LIVE STATE — one array, every metric derives from it.
   const [members, setMembers] = useState<Member[]>(SEED_MEMBERS);
   const allocate = useCallback(
@@ -1333,6 +1385,37 @@ function DashboardView({
       ]);
     },
     [],
+  );
+
+  const handleQuickCheckIn = useCallback(() => {
+    const idx = (members.length - SEED_MEMBERS.length) % QUICK_CHECKIN_ROSTER.length;
+    const preset = QUICK_CHECKIN_ROSTER[idx < 0 ? 0 : idx];
+    allocate(preset);
+    toast("success", `${preset.name} checked in ($${preset.allocation}).`);
+  }, [members.length, allocate, toast]);
+
+  const handleResetCrew = useCallback(() => {
+    setMembers(SEED_MEMBERS);
+    setAttendanceFilter("all");
+    toast("success", "Crew ledger restored to opening five.");
+  }, [toast]);
+
+  const confirmedTotal = useMemo(
+    () => members.filter((m) => m.attendance === "confirmed").length,
+    [members],
+  );
+  const potSum = useMemo(
+    () => members.filter((m) => m.attendance === "confirmed").reduce((s, m) => s + m.allocation, 0),
+    [members],
+  );
+  const filterCounts = useMemo(
+    () => ({
+      all: members.length,
+      confirmed: members.filter((m) => m.attendance === "confirmed").length,
+      pending: members.filter((m) => m.attendance === "pending").length,
+      declined: members.filter((m) => m.attendance === "declined").length,
+    }),
+    [members],
   );
 
   // 2.9.1 THE ASYNC-LOAD SIMULATION — state lives HERE, above the module
@@ -1361,16 +1444,75 @@ function DashboardView({
 
   return (
     <>
-      <div className="hub__module" data-testid="tabs-module">
-        <Tabs
-          label="Dashboard modules"
-          tabs={MODULE_TABS}
-          activeId={moduleId}
-          // Tabs.onChange hands back the raw string id; the playground
-          // owns the narrower ModuleId union and narrows here (the only
-          // ids reachable are the ones MODULE_TABS declared).
-          onChange={(id) => setModuleId(id as ModuleId)}
-        />
+      <div className="hub__workbench-head">
+        <div className="view-bar" role="region" aria-label="Workbench controls" data-testid="workbench-bar">
+          <div className="view-bar__group" role="group" aria-label="Filter ledger by attendance">
+            <span className="view-bar__label">Ledger</span>
+            {(
+              [
+                { id: "all", label: "All" },
+                { id: "confirmed", label: "Confirmed" },
+                { id: "pending", label: "Pending" },
+                { id: "declined", label: "Declined" },
+              ] as const
+            ).map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                className="view-bar__seg-btn"
+                aria-pressed={attendanceFilter === item.id}
+                data-testid={`workbench-filter-${item.id}`}
+                onClick={() => setAttendanceFilter(item.id)}
+              >
+                {item.label} ({filterCounts[item.id]})
+              </button>
+            ))}
+          </div>
+          <div className="view-bar__group">
+            <Button
+              size="sm"
+              variant="primary"
+              leftIcon="Plus"
+              data-testid="workbench-quick-checkin"
+              onClick={handleQuickCheckIn}
+            >
+              Quick Check-In
+            </Button>
+            <Button
+              size="sm"
+              variant="secondary"
+              leftIcon="Hourglass"
+              data-testid="workbench-sim-load"
+              onClick={triggerSim}
+            >
+              Simulate Load
+            </Button>
+            <Button
+              size="sm"
+              variant="secondary"
+              leftIcon="RotateCcw"
+              disabled={members.length === SEED_MEMBERS.length && attendanceFilter === "all"}
+              onClick={handleResetCrew}
+            >
+              Reset Crew
+            </Button>
+          </div>
+          <div className="view-bar__readout">
+            <span className="view-bar__pill">{confirmedTotal} / {SEAT_CAPACITY} seats</span>
+            <span className="view-bar__pill">${potSum.toLocaleString("en-US")} / ${TOTAL_BUDGET.toLocaleString("en-US")}</span>
+          </div>
+        </div>
+        <div className="hub__module" data-testid="tabs-module">
+          <Tabs
+            label="Dashboard modules"
+            tabs={MODULE_TABS}
+            activeId={moduleId}
+            // Tabs.onChange hands back the raw string id; the playground
+            // owns the narrower ModuleId union and narrows here (the only
+            // ids reachable are the ones MODULE_TABS declared).
+            onChange={(id) => setModuleId(id as ModuleId)}
+          />
+        </div>
       </div>
       {moduleId === "data" ? (
         <div className="hub__tabs-content">
@@ -1384,6 +1526,7 @@ function DashboardView({
         <div className="hub__tabs-content">
           <BentoCore
             members={members}
+            attendanceFilter={attendanceFilter}
             onAllocate={allocate}
             simLoading={simLoading}
             simLocked={simLocked}
@@ -1429,6 +1572,7 @@ function DashboardView({
  */
 function BentoCore({
   members,
+  attendanceFilter,
   onAllocate,
   simLoading,
   simLocked,
@@ -1436,6 +1580,7 @@ function BentoCore({
   registerSimRunner,
 }: {
   members: Member[];
+  attendanceFilter: AttendanceFilter;
   onAllocate: (member: { name: string; attendance: Member["attendance"]; allocation: number }) => void;
   simLoading: boolean;
   simLocked: Record<string, number>;
@@ -1445,6 +1590,7 @@ function BentoCore({
   const toast = useToast();
   const modal = useModal<TimelineEvent>();
   const [bannerVisible, setBannerVisible] = useState(true);
+  const [promptIndex, setPromptIndex] = useState(0);
 
   // DERIVED — the single useMemo every live read consumes. Causal by
   // construction: it reads only the current members array.
@@ -1454,7 +1600,11 @@ function BentoCore({
     const potTotal = confirmed.reduce((sum, member) => sum + member.allocation, 0);
     const ringValue = Math.min(100, Math.round((confirmedCount / SEAT_CAPACITY) * 100));
     const spentPct = Math.min(100, Math.round((potTotal / TOTAL_BUDGET) * 100));
-    const ledgerRows = members.map((member) => ({
+    const visibleMembers =
+      attendanceFilter === "all"
+        ? members
+        : members.filter((member) => member.attendance === attendanceFilter);
+    const ledgerRows = visibleMembers.map((member) => ({
       member: member.name,
       attendance:
         member.attendance === "confirmed" ? (
@@ -1465,7 +1615,7 @@ function BentoCore({
       share: `$${member.allocation.toLocaleString("en-US")}`,
     }));
     return { confirmedCount, potTotal, ringValue, spentPct, ledgerRows };
-  }, [members]);
+  }, [members, attendanceFilter]);
 
   // 2.9.1 — the sim slot registry + the MEASURING runner. startAsyncSim
   // reads every SimSlot's CURRENT footprint (the real content is still
@@ -1664,7 +1814,11 @@ function BentoCore({
             <SkeletonCard />
           ) : (
             <>
-        <FlipCard front="Dare: sing the chorus" back="…or forfeit 10 points" />
+        <FlipCard
+          key={promptIndex}
+          front={DECK_PROMPTS[promptIndex].front}
+          back={DECK_PROMPTS[promptIndex].back}
+        />
         <AccordionCard title="House Rules">
           <p>
             Best of one decides every matchup. Ties resolve to
@@ -1685,7 +1839,10 @@ function BentoCore({
             subtitle="Fresh dare, zero repeats"
             icon="Shuffle"
             kbdShortcut="S"
-            onClick={() => toast("success", "Prompts shuffled — the deck is fresh.")}
+            onClick={() => {
+              setPromptIndex((idx) => (idx + 1) % DECK_PROMPTS.length);
+              toast("success", "Prompt cycled — flip the card to reveal.");
+            }}
           />
         </div>
         {/* The ghost variant + the cortex's toast hook (m3): the deck
@@ -2216,6 +2373,7 @@ const RELEASE_HISTORY: ChronicleRelease[] = [
 function IndexView({ onNavigate }: { onNavigate: (href: string) => void }) {
   const toast = useToast();
   const [category, setCategory] = useState<CatalogCategory>("all");
+  const [query, setQuery] = useState("");
   // 3.0.0 — the Field Notes Carousel's mode (default free-scroll = the
   // historical behavior; the toggle pill flips it live).
   const [carouselMode, setCarouselMode] = useState<"paged-3" | "free-scroll">("free-scroll");
@@ -2247,6 +2405,41 @@ function IndexView({ onNavigate }: { onNavigate: (href: string) => void }) {
     },
   ];
 
+  const quickViews: Array<{ label: string; href: string }> = [
+    { label: "Workbench", href: VIEW_HREFS.dashboard },
+    { label: "Graph Studio", href: VIEW_HREFS.graph },
+    { label: "Analytics & Planner", href: VIEW_HREFS.planner },
+    { label: "Motion Lab", href: VIEW_HREFS.motion },
+    { label: "Pattern Studio", href: VIEW_HREFS.studio },
+    { label: "Templates", href: VIEW_HREFS.templates },
+    { label: "Chronicle", href: VIEW_HREFS.chronicle },
+    { label: "AI Codex", href: VIEW_HREFS.codex },
+  ];
+
+  const normalizedQuery = query.trim().toLowerCase();
+  const filteredGateways = useMemo(() => {
+    if (normalizedQuery === "") return gateways;
+    return gateways.filter(
+      (g) =>
+        g.label.toLowerCase().includes(normalizedQuery) ||
+        g.title.toLowerCase().includes(normalizedQuery) ||
+        g.description.toLowerCase().includes(normalizedQuery) ||
+        g.path.toLowerCase().includes(normalizedQuery),
+    );
+  }, [normalizedQuery]);
+
+  const filteredReleases = useMemo(() => {
+    if (normalizedQuery === "" || "the chronicle releases history versions".includes(normalizedQuery)) {
+      return RELEASE_HISTORY;
+    }
+    return RELEASE_HISTORY.filter(
+      (r) =>
+        r.tag.toLowerCase().includes(normalizedQuery) ||
+        r.title.toLowerCase().includes(normalizedQuery) ||
+        r.story.toLowerCase().includes(normalizedQuery),
+    );
+  }, [normalizedQuery]);
+
   // The row visibility switches — one boolean per row, straight off the
   // category state (conditional rendering, documented in the header).
   const showGateways = category === "all" || category === "gateways";
@@ -2257,8 +2450,82 @@ function IndexView({ onNavigate }: { onNavigate: (href: string) => void }) {
     category === "all" || category === "food" || category === "commerce";
   const showChronicle = category === "all" || category === "docs";
 
+  const renderGateways =
+    showGateways && (normalizedQuery === "" || filteredGateways.length > 0);
+  const renderCatalog =
+    showCatalog &&
+    (normalizedQuery === "" ||
+      "managed deploy pipeline platform canary jsx signature surface pro license".includes(
+        normalizedQuery,
+      ) ||
+      normalizedQuery.includes("deploy") ||
+      normalizedQuery.includes("surface") ||
+      normalizedQuery.includes("license"));
+  const renderFood =
+    showFood &&
+    (normalizedQuery === "" ||
+      "field notes carousel typography telemetry forms graphs chronology graph studio".includes(
+        normalizedQuery,
+      ));
+  const renderProfiles =
+    showProfiles &&
+    (normalizedQuery === "" ||
+      "ana souza platform flipcard bench rules matchup ssr isr".includes(normalizedQuery));
+  const renderChronicle =
+    showChronicle && (normalizedQuery === "" || filteredReleases.length > 0);
+
+  const visibleSectionsCount = [
+    renderGateways,
+    renderCatalog,
+    renderFood,
+    renderProfiles,
+    renderChronicle,
+  ].filter(Boolean).length;
+
   return (
     <main className="hub hub--index">
+      <div className="view-bar" role="region" aria-label="Master Index controls" data-testid="index-bar">
+        <div className="view-bar__search-wrap">
+          <input
+            type="search"
+            className="view-bar__search"
+            value={query}
+            placeholder="Search index, cards & releases…"
+            aria-label="Search Master Index"
+            data-testid="index-search"
+            onChange={(event) => setQuery(event.target.value)}
+          />
+          {query !== "" && (
+            <button
+              type="button"
+              className="view-bar__clear"
+              aria-label="Clear index search"
+              onClick={() => setQuery("")}
+            >
+              ×
+            </button>
+          )}
+        </div>
+        <div className="view-bar__readout">
+          <span className="view-bar__pill" data-testid="index-match-count">
+            {visibleSectionsCount} / 5 sections
+          </span>
+        </div>
+      </div>
+
+      <div className="hub__quick-nav" role="navigation" aria-label="Quick view jumps" data-testid="index-quick-nav">
+        {quickViews.map((item) => (
+          <button
+            key={item.href}
+            type="button"
+            className="view-bar__seg-btn"
+            onClick={() => onNavigate(item.href)}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+
       <div data-testid="catalog-tabs">
         <Tabs
           label="Catalog categories"
@@ -2268,9 +2535,18 @@ function IndexView({ onNavigate }: { onNavigate: (href: string) => void }) {
         />
       </div>
 
+      {visibleSectionsCount === 0 && (
+        <EmptyState
+          icon="Search"
+          title="No matching catalog items"
+          message={`Nothing in this category matched "${query.trim()}".`}
+          action={{ label: "Reset search", onClick: () => { setQuery(""); setCategory("all"); } }}
+        />
+      )}
+
       {showGateways && (
-        <div className="hub__row--3" data-testid="index-gateways">
-          {gateways.map((gateway) => (
+        renderGateways && <div className="hub__row--3" data-testid="index-gateways">
+          {filteredGateways.map((gateway) => (
             <button
               key={gateway.path}
               type="button"
@@ -2296,7 +2572,7 @@ function IndexView({ onNavigate }: { onNavigate: (href: string) => void }) {
           ContentCard grows its media-object layout when its cell is
           ≥ 440px wide (per-card, not per-viewport). */}
       {showCatalog && (
-        <div className="hub__row--3" data-testid="index-catalog">
+        renderCatalog && <div className="hub__row--3" data-testid="index-catalog">
           <div className="sig-cell">
             <ContentCard
               category="Platform"
@@ -2305,7 +2581,10 @@ function IndexView({ onNavigate }: { onNavigate: (href: string) => void }) {
               accentToken="--sig-yellow"
               title="Managed Deploy Pipeline"
               description="Green builds, canary rolls on the side, the rollback button that silences the incident. The runner parks on your branch and feeds the pipeline until the last check signs off."
-              action={{ label: "Book the pipeline" }}
+              action={{
+                label: "Book the pipeline",
+                onClick: () => toast("success", "Deploy pipeline booked for canary review."),
+              }}
             />
           </div>
           <div className="sig-cell">
@@ -2338,7 +2617,7 @@ function IndexView({ onNavigate }: { onNavigate: (href: string) => void }) {
       )}
 
       {showFood && (
-        <div data-testid="index-food">
+        renderFood && <div data-testid="index-food">
           <SurfaceCard
             meta="components/editorial.tsx"
             title="Field Notes & Carousel"
@@ -2415,7 +2694,7 @@ function IndexView({ onNavigate }: { onNavigate: (href: string) => void }) {
             {/* 2.9.0: the profile row rides .sig-cell containers — ProfileCard
           and MatchupCard reflow per cell (media-object / stacked VS). */}
       {showProfiles && (
-        <div className="hub__row--4" data-testid="index-profiles">
+        renderProfiles && <div className="hub__row--4" data-testid="index-profiles">
           <div className="sig-cell">
             <ProfileCard
               name="Ana Souza"
@@ -2458,13 +2737,13 @@ function IndexView({ onNavigate }: { onNavigate: (href: string) => void }) {
       )}
 
       {showChronicle && (
-        <div data-testid="index-chronicle">
+        renderChronicle && <div data-testid="index-chronicle">
           <SurfaceCard
             meta="components/cards.tsx"
             title="The Chronicle"
             elevation="flat"
           >
-            <ChronicleTimeline releases={RELEASE_HISTORY} />
+            <ChronicleTimeline releases={filteredReleases} />
           </SurfaceCard>
         </div>
       )}
@@ -3357,6 +3636,73 @@ type WorkspaceState = ReturnType<typeof useWorkspaceState>;
    the EventModal) with the snapshot toolbar (Export / Import / Reset).
    ========================================================================== */
 
+type PlannerScenario = "baseline" | "scale" | "lean";
+type MilestoneFilter = "all" | "open" | "settled";
+
+const PLANNER_SCENARIOS: Record<
+  PlannerScenario,
+  {
+    label: string;
+    bars: ReadonlyArray<{ label: string; value: number; max: number; colorToken: SigTokenName }>;
+    momentum: ReadonlyArray<{ label: string; value: number }>;
+  }
+> = {
+  baseline: {
+    label: "Q4 Baseline",
+    bars: SPENDING_BARS,
+    momentum: ATTENDANCE_MOMENTUM,
+  },
+  scale: {
+    label: "Scale-Up",
+    bars: [
+      { label: "Engineering", value: 940, max: 1000, colorToken: "--sig-cobalt" },
+      { label: "Infrastructure", value: 810, max: 900, colorToken: "--sig-tangerine" },
+      { label: "Design", value: 360, max: 400, colorToken: "--sig-cyan" },
+      { label: "Tooling", value: 540, max: 600, colorToken: "--sig-mint" },
+    ],
+    momentum: [
+      { label: "W1", value: 24 },
+      { label: "W2", value: 38 },
+      { label: "W3", value: 52 },
+      { label: "W4", value: 76 },
+      { label: "W5", value: 98 },
+      { label: "W6", value: 124 },
+      { label: "W7", value: 158 },
+      { label: "W8", value: 192 },
+    ],
+  },
+  lean: {
+    label: "Lean Mode",
+    bars: [
+      { label: "Engineering", value: 520, max: 1000, colorToken: "--sig-cobalt" },
+      { label: "Infrastructure", value: 410, max: 900, colorToken: "--sig-tangerine" },
+      { label: "Design", value: 180, max: 400, colorToken: "--sig-cyan" },
+      { label: "Tooling", value: 290, max: 600, colorToken: "--sig-mint" },
+    ],
+    momentum: [
+      { label: "W1", value: 14 },
+      { label: "W2", value: 19 },
+      { label: "W3", value: 22 },
+      { label: "W4", value: 29 },
+      { label: "W5", value: 36 },
+      { label: "W6", value: 44 },
+      { label: "W7", value: 51 },
+      { label: "W8", value: 62 },
+    ],
+  },
+};
+
+const QUICK_MILESTONES: ReadonlyArray<{
+  date: string;
+  title: string;
+  category: SigTokenName;
+  categoryLabel: string;
+}> = [
+  { date: "January 2027", title: "Performance Budget Lock", category: "--sig-cyan", categoryLabel: "Telemetry" },
+  { date: "February 2027", title: "Contrast Regression Sweep", category: "--sig-mint", categoryLabel: "Reviews" },
+  { date: "February 2027", title: "Motion Treaty Sign-Off", category: "--sig-orchid", categoryLabel: "Release" },
+];
+
 function AnalyticsPlannerView({ workspace }: { workspace: WorkspaceState }) {
   const modal = useModal<TimelineItem>();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -3364,9 +3710,146 @@ function AnalyticsPlannerView({ workspace }: { workspace: WorkspaceState }) {
   // ConfirmDialog first; the commit (workspace.resetAll) fires only
   // from the dialog's onConfirm.
   const [resetOpen, setResetOpen] = useState(false);
+  const [scenario, setScenario] = useState<PlannerScenario>("baseline");
+  const [statusFilter, setStatusFilter] = useState<MilestoneFilter>("all");
+  const [query, setQuery] = useState("");
+  const [quickIdx, setQuickIdx] = useState(0);
+
+  const activeScenario = PLANNER_SCENARIOS[scenario];
+  const totalSpend = useMemo(
+    () => activeScenario.bars.reduce((sum, b) => sum + b.value, 0),
+    [activeScenario.bars],
+  );
+  const totalCap = useMemo(
+    () => activeScenario.bars.reduce((sum, b) => sum + b.max, 0),
+    [activeScenario.bars],
+  );
+  const settledCount = useMemo(
+    () => workspace.timeline.filter((item) => item.settled === true).length,
+    [workspace.timeline],
+  );
+
+  const filteredTimeline = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return workspace.timeline.filter((item) => {
+      if (statusFilter === "settled" && item.settled !== true) return false;
+      if (statusFilter === "open" && item.settled === true) return false;
+      if (q === "") return true;
+      return (
+        item.title.toLowerCase().includes(q) ||
+        item.date.toLowerCase().includes(q) ||
+        (item.categoryLabel ?? "").toLowerCase().includes(q)
+      );
+    });
+  }, [workspace.timeline, statusFilter, query]);
+
+  const handleQuickAdd = () => {
+    const preset = QUICK_MILESTONES[quickIdx % QUICK_MILESTONES.length];
+    setQuickIdx((i) => i + 1);
+    workspace.addMilestone(preset);
+  };
 
   return (
     <>
+      <div className="view-bar" role="region" aria-label="Analytics and planner controls" data-testid="planner-bar">
+        <div className="view-bar__group" role="group" aria-label="Forecast scenario">
+          <span className="view-bar__label">Scenario</span>
+          {(["baseline", "scale", "lean"] as const).map((id) => (
+            <button
+              key={id}
+              type="button"
+              className="view-bar__seg-btn"
+              aria-pressed={scenario === id}
+              data-testid={`planner-scenario-${id}`}
+              onClick={() => setScenario(id)}
+            >
+              {PLANNER_SCENARIOS[id].label}
+            </button>
+          ))}
+        </div>
+        <div className="view-bar__group" role="group" aria-label="Filter milestones">
+          <span className="view-bar__label">Milestones</span>
+          {(
+            [
+              { id: "all", label: "All" },
+              { id: "open", label: "Open" },
+              { id: "settled", label: "Settled" },
+            ] as const
+          ).map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              className="view-bar__seg-btn"
+              aria-pressed={statusFilter === item.id}
+              data-testid={`planner-filter-${item.id}`}
+              onClick={() => setStatusFilter(item.id)}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+        <div className="view-bar__search-wrap">
+          <input
+            type="search"
+            className="view-bar__search"
+            value={query}
+            placeholder="Filter milestones…"
+            aria-label="Filter milestones"
+            data-testid="planner-search"
+            onChange={(event) => setQuery(event.target.value)}
+          />
+          {query !== "" && (
+            <button
+              type="button"
+              className="view-bar__clear"
+              aria-label="Clear milestone filter"
+              onClick={() => setQuery("")}
+            >
+              ×
+            </button>
+          )}
+        </div>
+        <Button
+          size="sm"
+          variant="primary"
+          leftIcon="Plus"
+          data-testid="planner-quick-add"
+          onClick={handleQuickAdd}
+        >
+          Quick Milestone
+        </Button>
+      </div>
+
+      <div className="planner__kpis" data-testid="planner-kpis">
+        <div className="planner__kpi">
+          <span className="planner__kpi-label">Milestones Settled</span>
+          <span className="planner__kpi-value">
+            {settledCount} / {workspace.timeline.length}
+          </span>
+          <span className="planner__kpi-sub">
+            {filteredTimeline.length} shown in table
+          </span>
+        </div>
+        <div className="planner__kpi">
+          <span className="planner__kpi-label">Workspace Graph</span>
+          <span className="planner__kpi-value">
+            {workspace.graph.length} nodes
+          </span>
+          <span className="planner__kpi-sub">
+            {workspace.links.length} explicit links persisted
+          </span>
+        </div>
+        <div className="planner__kpi">
+          <span className="planner__kpi-label">{activeScenario.label} Spend</span>
+          <span className="planner__kpi-value">
+            ${totalSpend.toLocaleString("en-US")}
+          </span>
+          <span className="planner__kpi-sub">
+            of ${totalCap.toLocaleString("en-US")} departmental cap
+          </span>
+        </div>
+      </div>
+
       <div className="hub__row--2">
         <SurfaceCard
           meta="components/viz.tsx"
@@ -3374,7 +3857,7 @@ function AnalyticsPlannerView({ workspace }: { workspace: WorkspaceState }) {
           interactive
         >
           <div data-testid="spending-bars">
-            <BarChart data={[...SPENDING_BARS]} label="Spending by department" />
+            <BarChart data={[...activeScenario.bars]} label="Spending by department" />
           </div>
         </SurfaceCard>
         <SurfaceCard
@@ -3382,9 +3865,9 @@ function AnalyticsPlannerView({ workspace }: { workspace: WorkspaceState }) {
           title="Attendance Momentum"
           interactive
         >
-          <div data-testid="attendance-area">
+          <div key={scenario} data-testid="attendance-area">
             <AreaChart
-              points={[...ATTENDANCE_MOMENTUM]}
+              points={[...activeScenario.momentum]}
               colorToken="--sig-sky"
               label="Attendance momentum"
             />
@@ -3455,7 +3938,7 @@ function AnalyticsPlannerView({ workspace }: { workspace: WorkspaceState }) {
             </table>
           ) : (
             <TimelineManager
-              items={workspace.timeline}
+              items={filteredTimeline}
               onAdd={workspace.addMilestone}
               onToggleSettled={workspace.toggleSettled}
               onDelete={workspace.deleteMilestone}

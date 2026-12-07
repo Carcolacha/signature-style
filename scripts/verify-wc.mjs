@@ -49,7 +49,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync, m
 import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "..");
@@ -146,14 +146,15 @@ if (failures.length === 0) {
       cwd: root,
       encoding: "utf8",
       stdio: ["ignore", "pipe", "pipe"],
+      shell: process.platform === "win32",
     });
     if (packed.status !== 0) {
       fail("w5", `npm pack exited ${packed.status}: ${(packed.stderr ?? "").slice(0, 200)}`);
     } else {
-      const tgz = (packed.stdout ?? "").trim().split("\n").pop() ?? "";
+      const tgz = (packed.stdout ?? "").trim().split(/\r?\n/).pop() ?? "";
       const tgzPath = join(packDir, tgz);
       const listed = spawnSync("tar", ["-tzf", tgzPath], { encoding: "utf8" });
-      const entries = (listed.stdout ?? "").split("\n");
+      const entries = (listed.stdout ?? "").split(/\r?\n/);
       for (const required of [
         "package/dist/wc/signature-wc.es.js",
         "package/dist/wc/index.d.ts",
@@ -255,10 +256,10 @@ if (failures.length === 0) {
   } catch {
     ({ chromium } = await import("playwright-core"));
   }
-  const fixtureDir = "/tmp/sig-wc-fixture";
+  const fixtureDir = join(tmpdir(), "sig-wc-fixture");
   mkdirSync(fixtureDir, { recursive: true });
-  const bundleUrl = `file://${bundlePath}`;
-  const tokensUrl = `file://${resolve(root, "css/tokens.css")}`;
+  const bundleUrl = pathToFileURL(bundlePath).href;
+  const tokensUrl = pathToFileURL(resolve(root, "css/tokens.css")).href;
   writeFileSync(
     join(fixtureDir, "index.html"),
     `<!doctype html>
@@ -302,7 +303,7 @@ if (failures.length === 0) {
       args: ["--allow-file-access-from-files"],
     });
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-    await page.goto(`file://${join(fixtureDir, "index.html")}`);
+    await page.goto(pathToFileURL(join(fixtureDir, "index.html")).href);
     await page.waitForFunction(
       () => document.querySelector("sig-surface-card")?.shadowRoot?.childElementCount > 0,
       undefined,
@@ -414,8 +415,9 @@ if (failures.length === 0) {
       fail("wc-proof", `badge pill must render the label "Live", got ${JSON.stringify(r.badgeText)}`);
     }
 
-    mkdirSync("/tmp/visual-cortex", { recursive: true });
-    const shotPath = "/tmp/visual-cortex/wc-proof.png";
+    const shotDir = join(tmpdir(), "visual-cortex");
+    mkdirSync(shotDir, { recursive: true });
+    const shotPath = join(shotDir, "wc-proof.png");
     await page.screenshot({ path: shotPath, fullPage: true });
     if (statSync(shotPath).size === 0) {
       fail("wc-proof", `screenshot written empty: ${shotPath}`);

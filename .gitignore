@@ -17,3 +17,19 @@ __pycache__/
 /.worktrees/
 
 .secprobe/
+
+
+# Secret & Credential Hygiene (secure-ops)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+credentials.json
+.claude/logs/
+.agent-logs/
+studio-v5/dist/
+
+debug.log

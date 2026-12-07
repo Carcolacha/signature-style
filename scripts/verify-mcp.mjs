@@ -50,8 +50,11 @@
  */
 import { spawn } from "node:child_process";
 import { statSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const SERVER = new URL("../packages/signature-mcp/dist/server.js", import.meta.url).pathname;
+const SERVER = fileURLToPath(new URL("../packages/signature-mcp/dist/server.js", import.meta.url));
 const URL_TO_INSPECT = "http://localhost:5173";
 
 /** Fail fast with a labeled assertion error. */
@@ -231,7 +234,7 @@ try {
   // must render non-empty at 375 / 768 / 1440 / 1920.
   const templatesMatrix = await rpc.call("tools/call", {
     name: "capture_viewport_matrix",
-    arguments: { url: `${URL_TO_INSPECT}/#/templates`, path: "/tmp/opencode/viewport-matrix-templates" },
+    arguments: { url: `${URL_TO_INSPECT}/#/templates`, path: join(tmpdir(), "opencode", "viewport-matrix-templates") },
   });
   assert(templatesMatrix.isError !== true, `templates capture_viewport_matrix errored: ${JSON.stringify(templatesMatrix.content)}`);
   const templatesMatrixPayload = JSON.parse(templatesMatrix.content[0].text);

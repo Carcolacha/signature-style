@@ -59,7 +59,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { THEMES } from "../bin/themes.mjs";
 
 const root = resolve(join(fileURLToPath(import.meta.url), "..", ".."));
@@ -485,7 +485,7 @@ function gateCli3() {
  */
 async function gateTpl3() {
   process.stdout.write("\ngate tpl3 — cli template expansion + registry parity\n");
-  const { PAGE_TEMPLATES, PAGE_TEMPLATE_NAMES } = await import(join(root, "bin", "templates.mjs"));
+  const { PAGE_TEMPLATES, PAGE_TEMPLATE_NAMES } = await import(pathToFileURL(join(root, "bin", "templates.mjs")).href);
   const ids = Object.keys(PAGE_TEMPLATES);
   check(
     JSON.stringify(PAGE_TEMPLATE_NAMES) === JSON.stringify(["telemetry", "microlab"]),
@@ -522,7 +522,7 @@ async function gateTpl3() {
 // ---------------------------------------------------------------------------
 function gatePack() {
   process.stdout.write("\ngate b3 — pack expectation\n");
-  const res = spawnSync("npm", ["pack", "--dry-run"], { cwd: root, encoding: "utf8" });
+  const res = spawnSync("npm", ["pack", "--dry-run"], { cwd: root, encoding: "utf8", shell: process.platform === "win32" });
   // npm prints the notice lines (incl. "total files:") on STDERR
   const notice = `${res.stdout ?? ""}\n${res.stderr ?? ""}`;
   const match = notice.match(/total files:\s*(\d+)/);

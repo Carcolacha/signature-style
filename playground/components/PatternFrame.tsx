@@ -27,7 +27,7 @@ import { Button, SigBadge, Breadcrumbs, useToast } from "@carcolacha/signature-s
 import type { SnippetEntry, SetId } from "../snippets.js";
 
 /** The three body views. */
-type FrameTab = "preview" | "jsx" | "html";
+export type FrameTab = "preview" | "jsx" | "html";
 
 const TABS: ReadonlyArray<{ id: FrameTab; label: string }> = [
   { id: "preview", label: "Preview" },
@@ -57,6 +57,9 @@ interface PatternFrameProps {
    * (muted, not a code comment). The studio frames stay note-less.
    */
   note?: string;
+  /** Optional global tab sync from Pattern Studio's sticky bar. */
+  forcedTab?: FrameTab;
+  forcedTabEpoch?: number;
 }
 
 /**
@@ -121,8 +124,15 @@ export function PatternFrame({
   children,
   htmlFallback,
   note,
+  forcedTab,
+  forcedTabEpoch,
 }: PatternFrameProps) {
   const [tab, setTab] = useState<FrameTab>("preview");
+  useEffect(() => {
+    if (forcedTab !== undefined && forcedTabEpoch !== undefined && forcedTabEpoch > 0) {
+      setTab(forcedTab);
+    }
+  }, [forcedTab, forcedTabEpoch]);
   const html = snippet.html ?? htmlFallback;
   // Preview/JSX copy the canonical JSX; the HTML tab copies the HTML
   // variant when one exists, else falls back to the JSX form.

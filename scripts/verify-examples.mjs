@@ -22,7 +22,7 @@
  *
  * Exit 0 = all pass (or the documented skip); exit 1 = any failure.
  */
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -32,24 +32,29 @@ const root = resolve(here, "..");
 const starterDir = resolve(root, "examples", "fastapi-starter");
 const failures = [];
 
-// ---- (ex1) python3 presence ---------------------------------------------------
+// ---- (ex1) python3 / python presence -----------------------------------------
+let pyBin = null;
 let python3 = null;
-try {
-  python3 = execFileSync("python3", ["--version"], { encoding: "utf8" }).trim();
-} catch {
-  python3 = null;
+for (const candidate of ["python3", "python"]) {
+  const probe = spawnSync(candidate, ["--version"], { encoding: "utf8" });
+  const out = `${probe.stdout ?? ""}${probe.stderr ?? ""}`.trim();
+  if (probe.status === 0 && /^Python 3\./.test(out)) {
+    pyBin = candidate;
+    python3 = out;
+    break;
+  }
 }
-if (python3 === null) {
+if (pyBin === null || python3 === null) {
   console.log("SKIP — python3 not on PATH; the examples syntax gate needs it (assertion: python3 presence REQUIRED for (ex2), gracefully skipped without it). Install python3 to run the full gate.");
   process.exit(0);
 }
-console.log(`python3 present: ${python3}`);
+console.log(`python3 present: ${python3} (${pyBin})`);
 
 // ---- (ex2) the three files compile --------------------------------------------
 const files = ["main.py", "models.py", "database.py"];
 for (const file of files) {
   try {
-    execFileSync("python3", ["-m", "py_compile", resolve(starterDir, file)], { encoding: "utf8" });
+    execFileSync(pyBin, ["-m", "py_compile", resolve(starterDir, file)], { encoding: "utf8" });
     console.log(`compile OK: examples/fastapi-starter/${file}`);
   } catch (error) {
     const detail = error.stderr ?? error.message ?? String(error);
@@ -75,14 +80,20 @@ for (const [index, prefix] of sanctioned.entries()) {
 
 // ---- (ex4) pack proof -----------------------------------------------------------
 try {
-  const packOutput = execFileSync("npm", ["pack", "--dry-run"], { cwd: root, encoding: "utf8" });
+  const res = spawnSync("npm", ["pack", "--dry-run"], {
+    cwd: root,
+    encoding: "utf8",
+    shell: process.platform === "win32",
+  });
+  if (res.status !== 0) throw new Error(res.stderr || `npm pack exited ${res.status}`);
+  const packOutput = `${res.stdout ?? ""}\n${res.stderr ?? ""}`;
   const examplesInPack = packOutput
-    .split("\n")
+    .split(/\r?\n/)
     .filter((line) => /examples\//.test(line) && /Tarball|total files/.test(line) === false);
   if (examplesInPack.length > 0) {
     failures.push(`(ex4) the npm pack must NOT carry examples/ — found: ${examplesInPack.slice(0, 3).join("; ")}`);
   } else {
-    const totalLine = packOutput.split("\n").find((line) => /total files/.test(line));
+    const totalLine = packOutput.split(/\r?\n/).find((line) => /total files/.test(line));
     console.log(`pack proof: zero examples/ files (${totalLine?.trim() ?? "pack listing clean"})`);
   }
 } catch (error) {

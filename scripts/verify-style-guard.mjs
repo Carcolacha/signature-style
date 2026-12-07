@@ -80,13 +80,13 @@ const BASELINE_ADDED = "2026-11-26";
 /** Hand-curated entries (grouped sites share one reason line). */
 const CURATED_SANCTIONS = [
   // sg-motion-props — the dated exceptions the treaty documents.
-  { rule: "sg-motion-props", file: "playground/styles.css", line: 2409,
+  { rule: "sg-motion-props", file: "playground/styles.css", line: 2761,
     reason: "the viewport emulator's width glide IS the feature (pinned by verify-playground.mjs:5877)",
     added: BASELINE_ADDED, removedIn: null },
   { rule: "sg-motion-props", file: "css/cards.css", line: 359,
     reason: "OWNER-APPROVED 4.0.0: accordion drawer opens on grid-template-rows 0fr→1fr (no max-height hack)",
     added: BASELINE_ADDED, removedIn: null },
-  { rule: "sg-motion-props", file: "css/motion.css", line: 493,
+  { rule: "sg-motion-props", file: "css/motion.css", line: 539,
     reason: "OWNER-APPROVED 4.0.0: MotionLab morphing drawer, the same grid-rows technique",
     added: BASELINE_ADDED, removedIn: null },
   { rule: "sg-motion-props", file: "css/viz.css", line: 243,
@@ -112,15 +112,8 @@ const CURATED_SANCTIONS = [
     reason: "pinned theme surface: --bg-surface in the Daylight block — theme structure, not an AI cream wash",
     added: BASELINE_ADDED, removedIn: null },
   // sg-slop-17 — a gate-verified claim (the gates ARE the verification).
-  { rule: "sg-slop-17", file: "playground/App.tsx", line: 2026,
+  { rule: "sg-slop-17", file: "playground/App.tsx", line: 2184,
     reason: "gate-verified claim: the palette IS 100% official (gates (b)/(c) pin every hex) — not a made-up stat",
-    added: BASELINE_ADDED, removedIn: null },
-  // sg-slop-13 — the two rule-7-ENDORSED 1px hairline dividers.
-  { rule: "sg-slop-13", file: "css/nav.css", line: 168,
-    reason: "drawer hairline (1px, muted) — listed for the ledger; the 1px hairline itself is legal",
-    added: BASELINE_ADDED, removedIn: null },
-  { rule: "sg-slop-13", file: "css/forms.css", line: 568,
-    reason: "field-group hairline (1px, muted) — listed for the ledger; the 1px hairline itself is legal",
     added: BASELINE_ADDED, removedIn: null },
 ];
 

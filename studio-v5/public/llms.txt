@@ -1,0 +1,20 @@
+# Signature Style v5 — Atelier Studio
+
+> Dual-layer Human + AI design system: 60 verified CSS tokens, 57 React & Web Components, GPU-only motion, and a curated Web Dev API/Tool Hub.
+
+## Machine-Readable Context
+- [AGENTS.md](/AGENTS.md): Drop-in repository rules, token whitelist, and ecosystem guardrails
+- [llms-full.txt](/llms-full.txt): Complete self-contained token, component JSX, and API hub specification
+- [ecosystem.json](/ecosystem.json): Structured JSON catalog of 24 curated Web Dev APIs & tools
+
+## Interactive Studio Views
+- [Workbench](/#/): Adaptable starter workspace with live ThemeProvider accent presets & contrast badges
+- [Graph Studio](/#/graph): Full-viewport node/edge canvas with architecture presets
+- [Analytics & Planner](/#/planner): Scenario charts & milestone manager
+- [Motion Lab](/#/motion): Kinetic Playground v2 with GPU-only springs
+- [Pattern Studio](/#/studio): 3-pane IDE & gallery for all 57 React + WC primitives
+- [Templates](/#/templates): Responsive container-query full-page blueprints
+- [Media & Decks](/#/media): Video studio with synced transcripts, 16:9 slide decks, and audio waveforms
+- [Math, Docs & Sheets](/#/knowledge): Native LaTeX MathML, polyglot code, citations, and formula spreadsheets
+- [API & Tool Hub](/#/ecosystem): Curated web dev stack builder for humans and agents
+- [AI Codex](/#/codex): Live computed token matrix, Agent Pack, and MCP/CLI setup

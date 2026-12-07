@@ -107,6 +107,8 @@ export interface GraphMotionLayerProps {
   readonly layoutMode: GraphLayoutMode;
   /** The live pan/zoom view (the layer mirrors the canvas viewBox). */
   readonly view: GraphView;
+  /** Optional motion override so OS reduced-motion desktops can preview live springs. */
+  readonly motionOverride?: "auto" | "force" | "reduced";
 }
 
 /** One spawning node — the overlay chip while the spring runs. */
@@ -212,10 +214,16 @@ export function GraphMotionLayer({
   positions,
   layoutMode,
   view,
+  motionOverride = "auto",
 }: GraphMotionLayerProps) {
   // gm3 — THE REDUCED-MOTION SOURCE: when true, choreograph nothing.
   const prefersReduced = useReducedMotion();
-  const reducedMotion = prefersReduced === true;
+  const reducedMotion =
+    motionOverride === "force"
+      ? false
+      : motionOverride === "reduced"
+        ? true
+        : prefersReduced === true;
 
   const [spawnNodes, setSpawnNodes] = useState<SpawnNode[]>([]);
   const [spawnEdges, setSpawnEdges] = useState<SpawnEdge[]>([]);

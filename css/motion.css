@@ -231,7 +231,7 @@
   }
   .sig-aurora-card[data-trigger="always"]::before,
   .sig-aurora-card:hover::before {
-    animation: sig-aurora-spin 3s linear infinite;
+    animation: sig-aurora-spin calc(3s * var(--sig-motion-scale, 1)) linear infinite;
   }
   @keyframes sig-aurora-spin {
     to {
@@ -298,7 +298,7 @@
     inset: 0;
     border-radius: inherit;
     background: var(--sig-beacon-color, var(--sig-green));
-    animation: sig-beacon-ping 1.6s var(--ease-kinetic-out, cubic-bezier(0.16, 1, 0.3, 1)) infinite;
+    animation: sig-beacon-ping calc(1.6s * var(--sig-motion-scale, 1)) var(--ease-kinetic-out, cubic-bezier(0.16, 1, 0.3, 1)) infinite;
   }
   @keyframes sig-beacon-ping {
     0% {
@@ -344,15 +344,21 @@
     transform-origin: bottom;
   }
   .sig-waveform.is-active .sig-waveform__bar {
-    animation: sig-wave-bounce 900ms var(--ease-spring-snappy, cubic-bezier(0.34, 1.56, 0.64, 1)) calc(var(--bar-i, 0) * 90ms) infinite alternate;
+    animation: sig-wave-bounce calc(860ms * var(--sig-motion-scale, 1)) var(--ease-spring-snappy, cubic-bezier(0.34, 1.56, 0.64, 1)) calc(calc(var(--bar-i, 0) * 90ms) * var(--sig-motion-scale, 1)) infinite alternate;
+  }
+  .sig-waveform.is-active .sig-waveform__bar:nth-child(2n) {
+    animation-duration: calc(740ms * var(--sig-motion-scale, 1));
+  }
+  .sig-waveform.is-active .sig-waveform__bar:nth-child(3n) {
+    animation-duration: calc(1020ms * var(--sig-motion-scale, 1));
   }
   @keyframes sig-wave-bounce {
     from {
       transform: scaleY(1);
     }
     to {
-      transform: scaleY(0.35);
-      opacity: 0.7;
+      transform: scaleY(0.18);
+      opacity: 0.55;
     }
   }
   @media (prefers-reduced-motion: reduce) {
@@ -392,7 +398,24 @@
     font-weight: 500;
     color: var(--text-main);
     opacity: 0;
-    animation: sig-lab-wave-in 560ms var(--ease-spring-gentle, cubic-bezier(0.25, 1.25, 0.45, 1)) calc(var(--wave-i, 0) * 60ms * var(--sig-motion-scale, 1)) forwards;
+    transition: var(--transition-transform), var(--transition-standard);
+    animation: sig-lab-wave-in calc(620ms * var(--sig-motion-scale, 1)) var(--ease-spring-snappy, cubic-bezier(0.34, 1.56, 0.64, 1)) calc(var(--wave-i, 0) * 60ms * var(--sig-motion-scale, 1)) both;
+  }
+  .sig-lab-wave:hover {
+    transform: translate3d(0, -3px, 0);
+  }
+  .sig-lab-wave .motion-lab__tile-chip {
+    animation: sig-lab-chip-pop calc(480ms * var(--sig-motion-scale, 1)) var(--ease-spring-snappy, cubic-bezier(0.34, 1.56, 0.64, 1)) calc(var(--wave-i, 0) * 60ms * var(--sig-motion-scale, 1) + 90ms * var(--sig-motion-scale, 1)) both;
+  }
+  @keyframes sig-lab-chip-pop {
+    from {
+      opacity: 0;
+      transform: scale(0.55) rotate(-10deg);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1) rotate(0deg);
+    }
   }
   @keyframes sig-lab-wave-in {
     from {
@@ -407,11 +430,23 @@
   @media (prefers-reduced-motion: reduce) {
     :root:not([data-sig-motion="force"]) .sig-lab-wave {
       animation: none;
+      transition: none;
+      opacity: 1;
+      transform: none;
+    }
+    :root:not([data-sig-motion="force"]) .sig-lab-wave .motion-lab__tile-chip {
+      animation: none;
       opacity: 1;
       transform: none;
     }
   }
   [data-sig-motion="reduced"] .sig-lab-wave {
+    animation: none;
+    transition: none;
+    opacity: 1;
+    transform: none;
+  }
+  [data-sig-motion="reduced"] .sig-lab-wave .motion-lab__tile-chip {
     animation: none;
     opacity: 1;
     transform: none;
@@ -448,6 +483,16 @@
     height: 1px;
     background: color-mix(in srgb, var(--text-muted) 20%, transparent);
   }
+  .sig-lab-track__lane::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    top: 8px;
+    bottom: 8px;
+    width: 0;
+    border-right: 1px dashed color-mix(in srgb, var(--text-muted) 35%, transparent);
+    pointer-events: none;
+  }
   .sig-lab-puck {
     position: absolute;
     left: 0;
@@ -463,7 +508,7 @@
     font-weight: 600;
     color: var(--text-main);
     will-change: transform;
-    animation: sig-lab-puck-run 900ms var(--puck-ease, var(--ease-spring-snappy, cubic-bezier(0.34, 1.56, 0.64, 1))) calc(var(--sig-motion-scale, 1) * 0ms) both;
+    animation: sig-lab-puck-run calc(950ms * var(--sig-motion-scale, 1)) var(--puck-ease, var(--ease-spring-snappy, cubic-bezier(0.34, 1.56, 0.64, 1))) both;
   }
   @keyframes sig-lab-puck-run {
     from {
@@ -500,6 +545,15 @@
     overflow: hidden;
     min-height: 0;
   }
+  .sig-lab-morph__inner > * {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+    transition: opacity var(--dur-spring-gentle, 480ms) var(--ease-spring-gentle, cubic-bezier(0.25, 1.25, 0.45, 1)), transform var(--dur-spring-gentle, 480ms) var(--ease-spring-gentle, cubic-bezier(0.25, 1.25, 0.45, 1));
+  }
+  .sig-lab-morph.is-open .sig-lab-morph__inner > * {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
   .sig-lab-morph__inner p {
     margin: 0;
     padding: var(--space-standard);
@@ -510,12 +564,22 @@
     line-height: 1.6;
   }
   @media (prefers-reduced-motion: reduce) {
-    :root:not([data-sig-motion="force"]) .sig-lab-morph {
+    :root:not([data-sig-motion="force"]) .sig-lab-morph,
+    :root:not([data-sig-motion="force"]) .sig-lab-morph__inner > * {
       transition: none;
     }
+    :root:not([data-sig-motion="force"]) .sig-lab-morph.is-open .sig-lab-morph__inner > * {
+      opacity: 1;
+      transform: none;
+    }
   }
-  [data-sig-motion="reduced"] .sig-lab-morph {
+  [data-sig-motion="reduced"] .sig-lab-morph,
+  [data-sig-motion="reduced"] .sig-lab-morph__inner > * {
     transition: none;
+  }
+  [data-sig-motion="reduced"] .sig-lab-morph.is-open .sig-lab-morph__inner > * {
+    opacity: 1;
+    transform: none;
   }
 
   /* -- 05 · the sonar pulse rings --------------------------------------------
@@ -538,7 +602,18 @@
     opacity: 0;
   }
   .sig-lab-sonar.is-live .sig-lab-sonar__ring {
-    animation: sig-lab-sonar 1.8s var(--ease-kinetic-out, cubic-bezier(0.16, 1, 0.3, 1)) calc(var(--sonar-i, 0) * 600ms * var(--sig-motion-scale, 1)) infinite;
+    animation: sig-lab-sonar calc(1.8s * var(--sig-motion-scale, 1)) var(--ease-kinetic-out, cubic-bezier(0.16, 1, 0.3, 1)) calc(var(--sonar-i, 0) * 600ms * var(--sig-motion-scale, 1)) infinite;
+  }
+  .sig-lab-sonar.is-live .sig-lab-sonar__core {
+    animation: sig-lab-core-pulse calc(1.8s * var(--sig-motion-scale, 1)) var(--ease-spring-gentle, cubic-bezier(0.25, 1.25, 0.45, 1)) infinite alternate;
+  }
+  @keyframes sig-lab-core-pulse {
+    from {
+      transform: scale(1);
+    }
+    to {
+      transform: scale(1.24);
+    }
   }
   @keyframes sig-lab-sonar {
     0% {
@@ -562,10 +637,42 @@
       opacity: 0.35;
       transform: scale(1);
     }
+    :root:not([data-sig-motion="force"]) .sig-lab-sonar.is-live .sig-lab-sonar__core {
+      animation: none;
+      transform: none;
+    }
   }
   [data-sig-motion="reduced"] .sig-lab-sonar.is-live .sig-lab-sonar__ring {
     animation: none;
     opacity: 0.35;
     transform: scale(1);
+  }
+  [data-sig-motion="reduced"] .sig-lab-sonar.is-live .sig-lab-sonar__core {
+    animation: none;
+    transform: none;
+  }
+
+  /* -- 06 · the telemetry spike pop ------------------------------------------ */
+  .sig-lab-spike-pop {
+    display: inline-block;
+    animation: sig-lab-spike-pop calc(420ms * var(--sig-motion-scale, 1)) var(--ease-spring-snappy, cubic-bezier(0.34, 1.56, 0.64, 1)) both;
+  }
+  @keyframes sig-lab-spike-pop {
+    0% {
+      transform: scale(1.08) translate3d(0, -2px, 0);
+    }
+    100% {
+      transform: scale(1) translate3d(0, 0, 0);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :root:not([data-sig-motion="force"]) .sig-lab-spike-pop {
+      animation: none;
+      transform: none;
+    }
+  }
+  [data-sig-motion="reduced"] .sig-lab-spike-pop {
+    animation: none;
+    transform: none;
   }
 }

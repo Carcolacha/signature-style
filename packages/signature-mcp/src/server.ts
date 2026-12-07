@@ -72,20 +72,24 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
 import { chromium, type Browser, type Page } from "playwright";
-import { mkdir, writeFile } from "node:fs/promises";
-import { dirname } from "node:path";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { basename, dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 
 /** Fallback dir when the requested path is not writable (e.g. EACCES). */
-const FALLBACK_SCREENSHOT_DIR = "/tmp/visual-cortex";
+const FALLBACK_SCREENSHOT_DIR = join(tmpdir(), "visual-cortex");
 
 /** Dashboard URL the tools navigate to when `url` is omitted. */
 const DEFAULT_URL = "http://localhost:5173";
 
 /** Default output dir for the viewport matrix (flat — one PNG per viewport). */
-const DEFAULT_MATRIX_DIR = "/tmp/opencode/viewport-matrix";
+const DEFAULT_MATRIX_DIR = join(tmpdir(), "opencode", "viewport-matrix");
 
-/** Last-resort background for audit_contrast, documented: the Mocha base. */
-const ASSUMED_BG = "#1E1E2E";
+/** Last-resort background for audit_contrast, documented: the Mocha base (#1E1E2E). */
+const ASSUMED_BG = "rgb(30, 30, 46)";
 
 /**
  * Default selector sweep — everything the app's CSS contract knows about:
@@ -241,10 +245,40 @@ async function getBrowser(): Promise<Browser> {
  * Returns:
  *   The loaded, settled page. Caller owns closing it.
  */
+const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
+
+function assertSafeTargetUrl(rawUrl: string): string {
+  const parsed = new URL(rawUrl);
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+    throw new Error(`Blocked protocol "${parsed.protocol}" — only http: and https: are allowed.`);
+  }
+  if (process.env.SIGNATURE_MCP_ALLOW_REMOTE !== "1" && !LOOPBACK_HOSTS.has(parsed.hostname.toLowerCase())) {
+    throw new Error(`Blocked non-loopback host "${parsed.hostname}" — set SIGNATURE_MCP_ALLOW_REMOTE=1 to allow remote targets.`);
+  }
+  return parsed.toString();
+}
+
+function isWithinDir(targetPath: string, baseDir: string): boolean {
+  const norm = (p: string) => (process.platform === "win32" ? p.toLowerCase() : p);
+  const t = norm(resolve(targetPath));
+  const b = norm(resolve(baseDir));
+  const sep = process.platform === "win32" ? "\\" : "/";
+  return t === b || t.startsWith(b.endsWith(sep) ? b : b + sep);
+}
+
+function assertSafeOutputDir(rawDir: string): string {
+  const resolved = resolve(rawDir);
+  if (!isWithinDir(resolved, tmpdir()) && !isWithinDir(resolved, process.cwd())) {
+    throw new Error(`Blocked output path "${rawDir}" — must stay inside OS temp dir or current working directory.`);
+  }
+  return resolved;
+}
+
 async function openSettledPage(url: string): Promise<Page> {
+  const safeUrl = assertSafeTargetUrl(url);
   const context = await (await getBrowser()).newContext();
   const page = await context.newPage();
-  await page.goto(url, { waitUntil: "networkidle", timeout: 30000 });
+  await page.goto(safeUrl, { waitUntil: "networkidle", timeout: 30000 });
   await page.waitForTimeout(SETTLE_MS);
   return page;
 }
@@ -348,7 +382,7 @@ async function persistPng(
     return { writtenPath: outPath };
   } catch (err) {
     const reason = err instanceof Error ? err.message : String(err);
-    const fallbackPath = `${FALLBACK_SCREENSHOT_DIR}/${outPath.split("/").pop() ?? "dashboard-mcp.png"}`;
+    const fallbackPath = join(FALLBACK_SCREENSHOT_DIR, basename(outPath) || "dashboard-mcp.png");
     await mkdir(dirname(fallbackPath), { recursive: true });
     await writeFile(fallbackPath, buffer);
     return {
@@ -446,8 +480,13 @@ server.registerTool(
       const rows = await page.evaluate(
         (cfg) => {
           const { sweepSelectors, ratioFloor, assumedBg } = cfg;
-          /** Parse "rgb(r, g, b)" / "rgba(r, g, b, a)" into channels. */
+          /** Parse "rgb(r, g, b)" / "rgba(r, g, b, a)" or "#RRGGBB" into channels. */
           function parseRgb(color: string): { r: number; g: number; b: number; a: number } | null {
+            const hex = color.match(/^#([0-9a-f]{6})$/i);
+            if (hex !== null) {
+              const v = Number.parseInt(hex[1], 16);
+              return { r: (v >> 16) & 255, g: (v >> 8) & 255, b: v & 255, a: 1 };
+            }
             const m = color.match(/rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*(?:,\s*([\d.]+)\s*)?\)/i);
             if (m === null) return null;
             return { r: +m[1], g: +m[2], b: +m[3], a: m[4] === undefined ? 1 : +m[4] };
@@ -477,19 +516,28 @@ server.registerTool(
             const out = (x: number, y: number): number => Math.round(x * f.a + y * (1 - f.a));
             return `rgb(${out(f.r, b.r)}, ${out(f.g, b.g)}, ${out(f.b, b.b)})`;
           }
-          /** Effective background: walk ancestors for the first painted bg. */
+          /** Effective background: composite translucent ancestors bottom-up over an opaque base. */
           function effectiveBg(el: Element): string {
+            const layers: string[] = [];
+            let base: string | null = null;
             let node: Element | null = el;
             while (node !== null) {
               const bg = getComputedStyle(node).backgroundColor;
               const parsed = parseRgb(bg);
-              if (parsed !== null && parsed.a > 0) return bg;
+              if (parsed !== null && parsed.a > 0) {
+                if (parsed.a >= 1) {
+                  base = bg;
+                  break;
+                }
+                layers.push(bg);
+              }
               node = node.parentElement;
             }
-            // No painted background anywhere up the tree: body/html were
-            // part of the walk, so the documented Mocha-base assumption is
-            // the honest last resort.
-            return assumedBg;
+            let acc = base ?? assumedBg;
+            for (let i = layers.length - 1; i >= 0; i--) {
+              acc = blend(layers[i], acc);
+            }
+            return acc;
           }
           const rows: Array<{ selector: string; tag: string; fg: string; bg: string; ratio: number; pass: boolean }> = [];
           for (const selector of sweepSelectors) {
@@ -755,7 +803,9 @@ function sweepMotion(cfg: { allowed: string[] }): {
     const props = listOf(cs.transitionProperty);
     const durations = listOf(cs.transitionDuration);
     for (const [i, prop] of props.entries()) {
-      if ((Number.parseFloat(durations[i] ?? "0s") || 0) <= 0) continue;
+      if (durations.length === 0) continue;
+      const rawDur = durations[i % durations.length] ?? "0s";
+      if ((Number.parseFloat(rawDur) || 0) <= 0) continue;
       animationsChecked++;
       nonComposited(el, prop, "transition");
     }
@@ -851,21 +901,29 @@ server.registerTool(
       "Screenshots the rendered Signature Style app at each viewport of a matrix (default 375x812, 768x1024, 1440x900, 1920x1080) and writes one PNG per viewport to a flat directory. Returns the flat matrix of {viewport, path, bytes}. Requires the playground dev server (`npm run playground`).",
     inputSchema: {
       url: z.string().url().optional().describe("App URL (default http://localhost:5173)"),
-      viewports: z.array(z.tuple([z.number(), z.number()])).optional().describe(
+      viewports: z.array(z.array(z.number()).min(2).max(2)).optional().describe(
         "Viewport matrix as [width, height] pairs (default the 4-view doctrine matrix)",
       ),
       fullPage: z.boolean().optional().describe(
         "Capture the full scrollable page per viewport (default false — viewport-exact)",
       ),
       path: z.string().optional().describe(
-        "Output directory (default /tmp/opencode/viewport-matrix)",
+        "Output directory (default: OS temp dir / opencode / viewport-matrix)",
       ),
     },
   },
   async ({ url, viewports, fullPage, path }) => {
     const target = url ?? DEFAULT_URL;
     const matrix = viewports ?? DEFAULT_VIEWPORTS;
-    const outDir = path ?? DEFAULT_MATRIX_DIR;
+    let outDir: string;
+    try {
+      outDir = assertSafeOutputDir(path ?? DEFAULT_MATRIX_DIR);
+    } catch (err) {
+      return {
+        isError: true,
+        content: [{ type: "text" as const, text: err instanceof Error ? err.message : String(err) }],
+      };
+    }
     let page: Page;
     try {
       page = await openSettledPage(target);
@@ -875,14 +933,17 @@ server.registerTool(
     try {
       const slug = urlSlug(target);
       const shots: Array<{ viewport: string; path: string; bytes: number; note?: string }> = [];
-      for (const [width, height] of matrix) {
+      for (const pair of matrix) {
+        const width = pair[0];
+        const height = pair[1];
+        if (width === undefined || height === undefined) continue;
         await page.setViewportSize({ width, height });
         await page.waitForTimeout(SETTLE_MS);
         const buffer = await page.screenshot({
           fullPage: fullPage ?? false,
           type: "png",
         });
-        const requested = `${outDir}/${slug}-${width}x${height}.png`;
+        const requested = join(outDir, `${slug}-${width}x${height}.png`);
         const { writtenPath, note } = await persistPng(buffer, requested);
         shots.push(note === undefined
           ? { viewport: `${width}x${height}`, path: writtenPath, bytes: buffer.length }
@@ -900,13 +961,95 @@ server.registerTool(
   },
 );
 
+async function readContextFile(candidates: readonly string[]): Promise<string> {
+  for (const rel of candidates) {
+    try {
+      return await readFile(resolve(REPO_ROOT, rel), "utf8");
+    } catch {
+      // Try next fallback candidate.
+    }
+  }
+  return "";
+}
+
+server.registerResource(
+  "signature-tokens",
+  "signature://tokens",
+  {
+    title: "Signature Style Tokens",
+    description: "Canonical 60-token whitelist, themes, and chromatic palette from tokens.json",
+    mimeType: "application/json",
+  },
+  async (uri) => ({
+    contents: [{
+      uri: uri.href,
+      mimeType: "application/json",
+      text: await readContextFile(["tokens.json"]),
+    }],
+  }),
+);
+
+server.registerResource(
+  "signature-agents-md",
+  "signature://agents-md",
+  {
+    title: "Signature Style AGENTS.md",
+    description: "Dual-layer AI coding agent rules, token constraints, and ecosystem guidelines",
+    mimeType: "text/markdown",
+  },
+  async (uri) => ({
+    contents: [{
+      uri: uri.href,
+      mimeType: "text/markdown",
+      text: await readContextFile(["studio-v5/public/AGENTS.md", "SYSTEM_PROMPT.md"]),
+    }],
+  }),
+);
+
+server.registerResource(
+  "signature-llms-txt",
+  "signature://llms-txt",
+  {
+    title: "Signature Style llms.txt",
+    description: "Machine-readable LLM discovery index for Studio v5 views and specs",
+    mimeType: "text/plain",
+  },
+  async (uri) => ({
+    contents: [{
+      uri: uri.href,
+      mimeType: "text/plain",
+      text: await readContextFile(["studio-v5/public/llms.txt", "playground/public/llms.txt"]),
+    }],
+  }),
+);
+
+server.registerResource(
+  "signature-ecosystem",
+  "signature://ecosystem",
+  {
+    title: "Signature Style Web Dev Ecosystem",
+    description: "Structured JSON catalog of 24 curated Web Dev APIs & tools with AI rules",
+    mimeType: "application/json",
+  },
+  async (uri) => ({
+    contents: [{
+      uri: uri.href,
+      mimeType: "application/json",
+      text: await readContextFile(["studio-v5/public/ecosystem.json"]),
+    }],
+  }),
+);
+
 /**
  * Entrypoint: connect the stdio transport and arm shutdown handlers so the
  * shared Chromium never outlives the server process.
  */
 async function main(): Promise<void> {
   await server.connect(new StdioServerTransport());
+  let shuttingDown = false;
   const shutdown = async (): Promise<void> => {
+    if (shuttingDown) return;
+    shuttingDown = true;
     if (browser !== null) {
       await browser.close().catch(() => undefined);
     }
@@ -914,6 +1057,8 @@ async function main(): Promise<void> {
   };
   process.on("SIGINT", () => void shutdown());
   process.on("SIGTERM", () => void shutdown());
+  process.stdin.on("end", () => void shutdown());
+  process.stdin.on("close", () => void shutdown());
   process.on("exit", () => void browser?.close().catch(() => undefined));
 }
 

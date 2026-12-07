@@ -808,7 +808,7 @@
 import { readFileSync, writeFileSync, unlinkSync, existsSync, readdirSync } from "node:fs";
 import { execFileSync, spawnSync } from "node:child_process";
 import { resolve, dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 /**
@@ -955,6 +955,7 @@ try {
     cwd: root,
     encoding: "utf8",
     stdio: ["ignore", "pipe", "pipe"],
+    shell: process.platform === "win32",
   });
   packOutput = `${packed.stdout ?? ""}${packed.stderr ?? ""}`;
   if (packed.status !== 0) {
@@ -1646,6 +1647,8 @@ const AUTHORIZED_330 = new Set([
   "css/skeleton.css", // the force gate on the shimmer stand-down
   "css/timeline.css", // the force gate on the tmanager stand-down
   "scripts/gates-v400.mjs", // the (cd2) needle follows the force-gated selector shape
+  "scripts/verify-gpumotion.mjs", // 4.2.1/4.3.0: Windows ESM pathToFileURL fix
+  "scripts/verify-examples.mjs", // 4.3.0: Windows python fallback + npm pack shell
 ]);
 let b7Changed = [];
 try {
@@ -1704,8 +1707,8 @@ if (b7Changed.some((f) => f.startsWith("tools/mcp-viz/node_modules/"))) {
 // kinetic tokens, each with a name/value/description.
 try {
   const tokensNow = JSON.parse(readFileSync(resolve(root, "tokens.json"), "utf8"));
-  if (tokensNow.meta?.version !== "4.2.0") {
-    failures.push(`(b7) SAFETY: tokens.json meta.version must be EXACTLY "4.2.0", found ${JSON.stringify(tokensNow.meta?.version)}`);
+  if (tokensNow.meta?.version !== "4.3.0") {
+    failures.push(`(b7) SAFETY: tokens.json meta.version must be EXACTLY "4.3.0", found ${JSON.stringify(tokensNow.meta?.version)}`);
   }
   const MOTION_NAMES_370 = [
     "--ease-spring-snappy", "--ease-spring-gentle", "--ease-kinetic-out", "--ease-glide",
@@ -6286,7 +6289,7 @@ if (!existsSync(registryPath) || !existsSync(sourcesPath)) {
   // (5) THE HOSTILE FIXTURE — the acceptance unit runs the real
   //     validator against scripts/fixtures/hostile-workspace.json.
   try {
-    const schema = await import(resolve(root, "shared", "schema.ts"));
+    const schema = await import(pathToFileURL(resolve(root, "shared", "schema.ts")).href);
     const hostile = JSON.parse(readFileSync(resolve(root, "scripts", "fixtures", "hostile-workspace.json"), "utf8"));
 
     // (5a) the pollution walk rejects the file WHOLE (the App path).

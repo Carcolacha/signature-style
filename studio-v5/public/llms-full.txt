@@ -1,0 +1,987 @@
+# Signature Style v5 — Complete Machine-Readable Specification
+
+# System Instruction: The Dynamic Signature Engine v4.1 — the Destructive Confirm Norm, the Human-Crafted Blueprints & the Rebuilt Motion Lab (Full-Viewport Graph Studio, the Colorful Kinetic Suite & Container-Query Stage Authoring)
+
+Act as my UI/UX Design Engine. I am building a project using my personal "Signature Style." You will act as a factory that takes plain code and injects this exact styling, scaling it dynamically so I do not have to do heavy manual setup.
+
+## The Aesthetic & Theme:
+A Catppuccin-mapped minimalist environment built for human eye comfort, inspired by a Linux terminal's calm. The default theme is Catppuccin Mocha (dark): soft dark blues for structure and official Catppuccin accents for interactions. A light "white version" — Catppuccin Latte — is available by opting in with `<html data-theme="latte">`; never author a third palette. It must look deliberate, ergonomic, and handcrafted, completely avoiding a generic AI-generated aesthetic.
+
+**Harmonized Doctrine:** 100% official Catppuccin, per-theme — the dark toggle wears Mocha Flamingo/Teal, the light toggle wears Latte Flamingo/Teal. No cross-theme imports, no custom accents: harmony is mathematical by construction.
+
+## The Core Design Tokens (The Base System):
+Harmonized mapping (the dark default — Catppuccin Mocha, 100% official palette):
+- --bg-base: #1E1E2E (Mocha base — page and app background)
+- --bg-surface: #313244 (Mocha surface — cards, inputs, secondary buttons)
+- --color-cake-primary: #F2CDCD (Mocha Flamingo — official signature, primary actions)
+- --color-cake-secondary: #94E2D5 (Mocha Teal — official signature, focus rings, secondary accents)
+- --text-main: #CDD6F4 (Mocha text — primary text)
+- --text-muted: #7F849C (Mocha overlay — subtitles, hints, disabled labels)
+
+Per-theme harmony: the Latte light theme wears its own official counterparts —
+--color-cake-primary: #DD7878 (Latte Flamingo) and --color-cake-secondary: #179299 (Latte Teal).
+Never import a Mocha accent into Latte or vice versa; each theme uses its own palette pairing.
+
+Z-index scale (Pillar 3, theme-independent, same in both themes):
+- --z-sticky: 10 / --z-overlay: 40 / --z-modal: 50
+
+Keeper tokens (beloved legacy colors with semantic jobs):
+- --bg-inset: #282A36 (inset wells, code blocks, input interiors)
+- --text-bright: #F8F8F2 (maximum-contrast emphasis text, headings)
+- --color-success: #A8E6CF (success actions)
+- --text-muted-soft: #6272A4 (tertiary text, quiet captions)
+
+Shared, theme-independent tokens:
+- --color-on-cake: #1E1E2E (text/icon color on top of cake-colored surfaces)
+- --font-sans: 'Inter', system-ui, sans-serif
+- --radius-ui: 6px (minimalist corners)
+- --transition-standard: color 0.15s ease-out, border-color 0.15s ease-out, background-color 0.15s ease-out, outline-color 0.15s ease-out (4.2.0: the ENUMERATED INK CONTRACT — never `all`, layout never animates)
+- --transition-transform: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1)
+- --space-tight: 0.5rem / --space-standard: 1rem / --space-section: 1.5rem (the 8px grid)
+
+## The Multi-Theme Surface Engine (3.2.0):
+The surface is a VERIFIED AXLE, not a hardcoded palette: the canonical theme mechanism is the `data-sig-theme` attribute on `<html>`, and the geometry axis rides `data-sig-radius`. Three surface themes — all WCAG-gated per theme by the contrast engine (every ink measured against that theme's own surface; the manifest `tokens.json → sigThemes` mirrors the css, and the contrast gate cross-checks the two):
+
+| theme | attribute | --bg-base | --bg-surface | --bg-inset | text |
+|---|---|---|---|---|---|
+| Mocha (default) | absent or `data-sig-theme="mocha"` | #1E1E2E | #313244 | #282A36 | #CDD6F4 family |
+| OLED true-black | `data-sig-theme="oled"` | #000000 | #0B0C10 | #12141C | inherits #CDD6F4 (reads ≥13.5:1) |
+| Daylight high-contrast | `data-sig-theme="daylight"` | #F8FAFC | #FFFFFF | #F1F5F9 | #0F172A / #020617 / #475569 / #64748B |
+
+- **Inheritance is the mechanism:** OLED declares ONLY the background trio — every other token (the chromatic 26 included) inherits `:root`, and the ratios only increase on true black (worst fill 4.68:1 ≥ the 3.1 bar). NEVER re-declare inherited tokens in a theme block.
+- **The daylight ink variants:** the chromatic family is RE-INKED for white — each override computed with the WCAG engine to measure ≥ 3.1:1 against #FFFFFF (the strictest daylight surface). Glows and luminous tints darken substantially (yellow #F9E2AF → amber #A16207; lime-glow #DBFF9E → #3F6212; rose-glow → #BE185D; mint-glow → #047857; cyan → #0E7490); saturated mids that already clear the bar on white (crimson, azure, tangerine, magenta, mauve-bright, lavender) inherit untouched. Every override documents its measured ratio in css/tokens.css comments AND `tokens.json → sigThemes.daylight.inkVariants` — the two are cross-checked; never hand-tune a variant without recomputing the ratio.
+- **Cakes stay official:** the daylight wears the same pastel Flamingo/Teal fills carrying dark ink — `--color-on-cake` stays #1E1E2E (11.24:1 on #F2CDCD).
+- **Geometry presets:** `data-sig-radius="standard"` retunes the radius axis to 8px UI / 12px cards (8px-GRID-PURE — the legacy 6px never snapped to the grid); `"sharp"` is the brutalist 0px/0px. The `:root` defaults stay 6px/12px — an absent attribute renders the historical look, byte-stable. Radius and color are orthogonal axes; the presets compose with any theme.
+- **Legacy:** the old light toggle `<html data-theme="latte">` keeps working untouched — it is the LEGACY mechanism, outside the canonical triad; never author new work against it.
+- **The live customizer:** the playground's Pattern Studio carries the Theme & Surface Customizer panel (also reachable via the ⌘K palette: "Theme: Mocha/OLED/Daylight", "Radius: Standard/Sharp", "Download tokens.css", "Copy CSS Variables"). Theme + radius persist as ONE merged object under `sig.workspace.v3.prefs` (`{ theme, radius }`; the v3.2.0 per-axis keys survive as a one-time migration read — an old pick is adopted on first load). "Copy Theme Snippet" puts the canonical `<html data-sig-theme="…" data-sig-radius="…">` line on the clipboard. Until the user picks (now or in a pre-3.6.0 session), BOTH attributes stay ABSENT (the mocha/6px legacy look). Contrast badges render the 16 chromatic tokens for the ACTIVE theme with the same WCAG math the gate uses.
+
+## Scaffolding (3.3.0 — the npx init CLI):
+New projects don't hand-wire tokens anymore: `npx @carcolacha/signature-style init` scaffolds a resolved `signature-tokens.css` (one of the three themes + the standard geometry preset, zero dependencies) and, with `--template bento`, a standalone 12-column starter that already obeys every pillar on this page. The CLI's embedded theme map is drift-gated against `css/tokens.css` by `verify:cli` (cli2) — when scaffolding, the palette you get IS this document's palette. Prefer the CLI for fresh surfaces; hand-injection stays reserved for retrofits.
+
+## Full-Page Layout Blueprints (3.8.0 — the capstone; 4.0.0 the human-crafted set):
+The engine scaffolds ENTIRE SITES: two self-contained full-page templates — one default-export React page each, composed exclusively from `@carcolacha/signature-style/react` exports + the kinetic primitives, carrying an embedded token-driven `<style>` block (zero hex, 8px grid, container queries so the page answers its CONTAINER width, reduced-motion honored). 4.0.0 BREAKING: the generic SaaS Landing + Docs Reader pair RETIRES; the set is the two authentic, human-crafted blueprints below — ORIGINAL content throughout (style-inspired, never copied: invented call signs, invented maps, deterministic mock numbers). In the playground's Templates Studio (`#/templates`) each blueprint previews live inside the viewport emulator (Desktop 100% / Tablet 768px / Mobile 375px), re-themes under the SCOPED switcher (`data-sig-theme` on the stage wrapper — the theme blocks are plain attribute selectors, so a div re-themes its subtree), and copies as full TSX. The CLI emits the same pages: `vite-react`/`next` hosts get the React blueprint; `html`/`fresh` hosts get a per-template STATIC HTML MIRROR (the same blocks as plain HTML + the tokens variables — one honest snapshot, not the React statefulness). The registry: `playground/template-registry.ts` → `PAGE_TEMPLATES` (`id` / `name` / `description` / `Component` / `source` — the source strings are the formatted standalone TSX, mechanically derived, so the copy payload can never drift).
+
+### Blueprint 01 — Match & Telemetry Analytics Hub (`telemetry`):
+Block-by-block: (1) Player Summary header — the rank `SigBadge` (e.g. "Diamond II"), the invented call sign (2rem tabular), the live rating (`AnimatedNumber`, tabular-nums) and the 128px win-rate `StatRing` (the `size="md"` enum diameter — exactly 128×128 forever) → (2) Role/Class Mastery — a `BarChart` per-role breakdown (capacity tracks + chromatic bars) beside `ProgressBar` rows for the same four roles (limit captions "820 / 1000") → (3) Rating Momentum — an `AreaChart` of the last 12 sessions (the mount sweep draws the line) → (4) Match History Ledger — a filterable `DataTable` (Match · Score/KDA tabular-nums · Duration · Result wearing `--sig-mint` Win / `--sig-crimson` Loss `SigBadge`s; the `Input` filters rows live via `useMemo`). ALL CONTENT IS ORIGINAL: invented call signs, invented maps, deterministic mock numbers — the competitive-stats STYLE is the inspiration, never anyone's data. CLI: `npx @carcolacha/signature-style init --template telemetry`.
+
+Entry snippet:
+```tsx
+import TelemetryCenterTemplate from "./SignatureTelemetryCenter";
+// entry.tsx — once, before your own styles:
+// import "@carcolacha/signature-style/css";
+<TelemetryCenterTemplate />
+```
+
+### Blueprint 02 — Interactive Micro-Lab & Discovery Deck (`microlab`):
+Block-by-block: (1) Millisecond Reaction-Time Test — a full-width surface that turns `--sig-neon-green` after a random 1–3s hold; the click measures the exact elapsed ms in tabular-nums. THE STATE MACHINE: idle → waiting → green → result; a too-early click reads "Too soon!" and resets (the pending timer dies with the click); best-of-5 tracked (last / best / average, tabular) → (2) Deterministic Idea/Prompt Deck — a grid of rich `FlipCard`s (eyebrow + accent-underlined title + body + the flip hint, per the 4.0.0 rich-face anatomy) with a FIXED seeded deck: front prompts, back reveals, dealt in order — the same deal every visit → (3) Focus Rhythm & Waveform Toy — `WaveformBars` + `StatusBeacon` wired to a running `ToggleSwitch` and a three-stop tempo control (Calm / Focus / Peak set the band count and the chromatic voice). CLI: `npx @carcolacha/signature-style init --template microlab`.
+
+Entry snippet:
+```tsx
+import MicroLabTemplate from "./SignatureMicroLab";
+// entry.tsx — once, before your own styles:
+// import "@carcolacha/signature-style/css";
+<MicroLabTemplate />
+```
+
+## Web Components (Zero-React Surface) (3.4.0):
+The same Signature Style as **six framework-free custom elements** for Vue/Svelte/HTML/any-stack (and for AI agents generating vanilla code). Plain TypeScript `HTMLElement` subclasses — **zero runtime dependencies** (no React, no Lit), one shadow-DOM `<slot>` anatomy each — registered by ONE module import and themed by ONE stylesheet link:
+
+- **Tokens prerequisite (read first):** the elements ship NO colors. Link `@carcolacha/signature-style/css` (or the CLI's `signature-tokens.css`) ONCE — the `--sig-*` custom properties **inherit through shadow-DOM boundaries** (custom properties inherit; shadow roots don't block them), so the link themes all six elements, `<html data-sig-theme="daylight">` included.
+- **Registration:** `import "@carcolacha/signature-style/wc";` — defines all six (guarded: already-registered names are skipped). Imperative classes + types ride the same module (`import { SigStatRing } from "@carcolacha/signature-style/wc"`).
+
+| Element | Attributes | Shadow-DOM shape | React twin |
+|---|---|---|---|
+| `<sig-surface-card>` | `eyebrow` · `meta` · `title` · `accent-token` (--sig-* or structural) · `elevation="flat\|raised\|floating"` (default raised) · `interactive` | meta row (teal/accent all-caps eyebrow + muted mono path) → ruled title (2px accent underline when `accent-token` present) → default `<slot>`; the elevation-tier ambient shadows live ONLY on the inner `.card` (the e1 sanction, mirrored inside the shadow) | `<SurfaceCard>` |
+| `<sig-badge>` | `label` · `variant` (peach/sky/green/cobalt/lavender/mauve-soft/pink-bright/yellow/orchid) · `accent-token` (wins) | one flat pill — tint/border derived by `color-mix` from the token; no shadow, ever | `<SigBadge>` |
+| `<sig-progress-bar>` | `value` · `max` (default 100) · `label` (→ aria-label) · `limit-text` · `accent-token` | track (bg-inset + hairline) + fill (accent or --sig-cobalt, width 0.3s ease-out) + tabular mono caption; host carries `role="progressbar"` + `aria-valuenow` recomputed per render | `<ProgressBar>` |
+| `<sig-stat-ring>` | `value` · `total` · `unit` (default "%") · `size` (default 120) · `accent-token` · `show-value` | pure SVG: track circle (bg-inset) + progress arc (accent) + boundary hairline over the ink + centered tabular "{value}%" readout; a `value` change animates `stroke-dashoffset` (transition inside the shadow sheet; `prefers-reduced-motion` honored there too) | `<StatRing>` |
+| `<sig-callout>` | `status="info\|success\|warning"` (default info) | 4px left strip (sky/green/peach) over the inset well, `role="note"`, body slotted; never auto-dismisses | `<Callout>` |
+| `<sig-carousel>` | `mode="free\|paged"` (default free) · `label` | scroll-snap track wrapping a default `<slot>` + docked control bar (Prev · dots · Next · tabular "1 / N" aria-live); N grows from the `slotchange` assigned-node count; paged advances one track width, free one item; track is keyboard-reachable (Arrow keys drive the buttons) | `<Carousel>` |
+
+- **Vanilla usage** (any stack — this is valid JSX too):
+  ```html
+  <sig-surface-card eyebrow="Telemetry" title="Attendance Pulse" accent-token="--sig-peach" elevation="floating" interactive>
+    <p>Slot body</p>
+  </sig-surface-card>
+  <sig-stat-ring value="85" accent-token="--sig-cobalt"></sig-stat-ring>
+  ```
+  Attributes only — no props, no events, no framework runtime. `setAttribute("value", "40")` is the whole reactive story.
+- **The RoE holds inside the shadows:** every shadow style string is 100% `var()`/`color-mix` (zero hex); `--sig-*` accents paint content only (badge variants, ring arcs, callout strips, card underlines) — never structural chrome. The e1 zero-shadow law is mirrored: the sanctioned ambient elevation shadows exist ONLY on the surface-card's inner `.card` element.
+
+## The Visual Cortex as a Product (3.5.0):
+The engine now SHIPS ITS OWN EYES: `packages/signature-mcp` — a standalone MCP stdio server (private `@carcolacha/signature-mcp`, `bin: signature-mcp`) that gives any AI session spatial awareness of the RENDERED app — the AI can measure what it styles. Build: `npm --prefix packages/signature-mcp run build`; prerequisite: `npx playwright install chromium` once + the dev server (`npm run playground`, default `http://localhost:5173` — every tool degrades into a graceful error naming that command). Playwright is pinned EXACTLY to the repo's installed version (no second browser download). The four tools:
+
+| Tool | Params | Returns |
+|---|---|---|
+| `inspect_layout` | `url?` · `selectors?` (default the 28-selector anatomy sweep) | per-element `{selector, tag, classes, rect, text, visible}` + per-class coverage |
+| `audit_contrast` | `url?` · `selectors?` · `minRatio?` (default 3.0) | per-element `{selector, fg, bg, ratio, pass}` — effective background = first painted ancestor → body/html → the documented `#1E1E2E` assumption; worst-first failure summary |
+| `audit_e1_shadows` | `url?` | every computed box-shadow with an `allowed` verdict (the e1 sanction: `.sig-surface-card` / `.sig-card` / `[data-elevation]`) + violations list + sanctioned count — the e1 treaty OPERATIONALIZED at runtime |
+| `capture_viewport_matrix` | `url?` · `viewports?` (default 375×812 · 768×1024 · 1440×900 · 1920×1080) · `fullPage?` · `path?` | flat matrix `[{viewport, path, bytes}]` — one PNG per viewport |
+
+- **Attach configs** (full copies in `packages/signature-mcp/README.md`): VS Code `.vscode/mcp.json` (`servers` shape), Claude Code (`claude mcp add signature-mcp -- node <abs>/packages/signature-mcp/dist/server.js` + the `mcpServers` JSON), OpenCode V2 `opencode.json` (`mcp.servers`, <https://opencode.ai/docs/mcp-servers>). All point at `node <abs>/packages/signature-mcp/dist/server.js`.
+- **The certifications** (the CI story): `verify:mcp` (the raw JSON-RPC smoke — exactly the four tools, layout hits, contrast summary, e1 verdicts, 4 viewport paths), `verify:a11y` (3.6.0 Zero-Defect A11y: keyboard tab-order across ALL views + the doctrine focus halo ≥2px in `var(--color-cake-primary)` — the exception table is EMPTY, the master-index gateway doors wear the real ring — + the toast live region + the role census + the INERT SWEEP (hidden means inert: the FlipCard faces swap, the aria-hidden probe fixture is inert, the closed `<details>` contract asserted) + axe ZERO critical/serious/moderate on every view, with color-contrast ADJUDICATED by the two-tier policy — every axe-flagged pair must still measure ≥3.0:1 or the gate fails), `verify:contrast` (3.6.0 TWO-TIER: ink-tier tokens ≥4.5:1 for body text, display-tier ≥3.0:1 — mauve-bright 3.22 / lavender 3.95 / peach 4.22 / --text-muted 3.40 classified DISPLAY by `tokens.json → doctrine.contrastPolicy` + per-token `contrastTier` metadata, VALUES byte-frozen; the gate cross-checks the metadata, ct8), `verify:visual-diff` (pixelmatch golden masters of the SEVEN views at 1440×900, 0.1% tolerance — `update:snapshots` regenerates; font-dependent by nature, so CI runs it `continue-on-error` while LOCAL runs are the strict gate), `verify:examples` (python3 py_compile on the fastapi-starter trio + the pack-proof — examples/ never rides the tarball). `.github/workflows/ci.yml` wires the suites in parallel jobs on every push/PR. The retired `tools/mcp-viz/` inspector lives on INSIDE the package verbatim.
+
+## The Chromatic Palette (Content-Only Tokens):
+Twenty-six theme-independent CONTENT colors (v2.4 origin; 2.5.0 adds --sig-yellow, the strength meter's Fair stage; 2.9.1 re-inks mauve-bright for zero contrast debt; 3.0.0 the 16-color expansion — --sig-blue RETIRES, its value surviving as --sig-cobalt; 3.1.0 the --sig-* rename; 3.2.0 adds the daylight ink variants; 3.6.0 the TWO-TIER contrast policy — every ink-family token carries a `contrastTier` in tokens.json: "ink" tokens are body-text-clear at ≥4.5:1, the sub-4.5 inks — mauve-bright 3.22:1, lavender 3.95:1, peach 4.22:1, --text-muted 3.40:1 — are classified DISPLAY tier: use at ≥1.5rem/600, as borders, fills, badges or caption metadata, NEVER body text; values stay frozen, the policy documents the tier and the gates enforce it), defined ONCE in `:root` and inherited by every surface theme untouched (daylight re-inks 20 of them — see the Multi-Theme Surface Engine above):
+
+The legacy eleven (suffix names):
+- --sig-pink-bright: #ea76cb (badges, tag fills, event highlights)
+- --sig-pink-soft: #f5bde6 (tag surfaces, avatar rings, soft calendar fills)
+- --sig-pink-alt: #f4b8e4 (alternate pink for content categories)
+- --sig-mauve-bright: #9e5ff2 (chart series, bold tags — 2.9.1: was #8839ef, a 2.32:1 sub-floor FAIL)
+- --sig-mauve-soft: #cba6f7 (avatar dots, calendar blocks)
+- --sig-lavender: #7287fd (content links, calendar themes, data-viz series)
+- --sig-sky: #04a5e5 (informational tags, data-viz series)
+- --sig-cobalt: #89b4fa (data-viz series, event themes — 3.0.0: the retired --sig-blue's exact value, the official Mocha Blue under its own name; the old name is banned)
+- --sig-peach: #fe640b (calendar block edges, attention tags)
+- --sig-green: #a6d189 (status tags, positive data-viz series)
+- --sig-yellow: #F9E2AF (the strength meter's Fair stage — feedback meter stages, owner v2.5.0)
+
+The chromatic fifteen (3.0.0 — DECLARED fill/series accents: bars, node rings, borders, tinted wells; every value ≥2.0:1 vs --bg-surface, floor leader crimson 3.01:1):
+- --sig-orchid: #F5C2E7 · --sig-cyan: #64DFDF · --sig-magenta: #CF64DF · --sig-mint: #64DF99 · --sig-spring: #6EDF64 · --sig-citron: #DBDF64
+- --sig-violet-glow: #C29EFF · --sig-pink-glow: #F29EFF · --sig-rose-glow: #FF9EDB · --sig-lime-glow: #DBFF9E · --sig-mint-glow: #9EFFC2
+- --sig-crimson: #F22222 · --sig-azure: #228AF2 · --sig-tangerine: #F25622 · --sig-neon-green: #56F222
+
+**Rule of Engagement (non-negotiable):** `--sig-*` tokens are reserved EXCLUSIVELY for content — badges, tags, avatars, event theme overrides, calendar blocks, data visualization. The Engine continues using Flamingo/Teal (`--color-cake-primary` / `--color-cake-secondary`) for ALL structural UI actions — buttons, inputs, focus rings. Never use `--sig-*` for structural chrome; never use Flamingo/Teal for content categories. The two families never cross.
+
+## The Token Cascade (Fixing Heavy Setup):
+Do not ask me for hover, active, disabled, or focus states. You must dynamically calculate them using modern CSS (color-mix(), transforms) based strictly on the Core Tokens.
+- Hover states: Lighten the core token slightly (`color-mix(… 85%, white)`) or increase opacity.
+- Active states: Darken the token (`color-mix(… 85%, black)`) AND press the element with `transform: scale(0.97)`.
+- Disabled states: Convert the element to --bg-surface, use --text-muted to gray it out, and cancel the transform.
+- Focus-visible: `outline: 2px solid var(--color-cake-primary); outline-offset: 2px` — never a color token swap on the ring.
+
+## The Override Protocol (Fixing Rigidity):
+Maintain absolute consistency 95% of the time using the Provider Pattern. However, if I explicitly ask for a unique color or shape for a specific component (e.g., "Make this warning button bright red"), you are authorized to create a scoped CSS utility class (e.g., .btn-override-danger) that alters that specific element locally. Never change the global variables to achieve this. The classics stay canonical: danger keeps the bright red #FF6B6B, gold keeps its #FFD700→#DAA520 gradient, success rides --color-success.
+
+## The Structural Pillars (Non-Negotiable):
+1. **Iconography** — Lucide-React exclusively. The 2px stroke matches Inter weight 500 exactly. Never mix icon libraries; if a component needs an icon, it comes from Lucide or it does not exist.
+2. **Breakpoints** — strict mobile shift at `max-width: 768px`. Every multi-column grid collapses to a single column at that width; there are no other breakpoints.
+3. **Z-Index Scale** — sticky headers/toolbars at z-10 (`--z-sticky`), dimming overlays/backdrops at z-40 (`--z-overlay`), modals/popups/dropdowns at z-50 (`--z-modal`). No ad-hoc z-index values, no z-index arms races.
+4. **Edge States** — loading is a pulsing-opacity skeleton on `--bg-surface` (opacity 1 → 0.5 → 1, ~1.5s ease-in-out, `animation: none` under prefers-reduced-motion); empty is a `--bg-surface` card with a Lucide icon and `--text-muted` text, centered on both axes.
+
+## The Pruning Protocol (Subtract by Default):
+Before you write a line of code, ask what line you can delete instead. The owner's mandate:
+- **Subtract by Default:** You are explicitly authorized and encouraged to delete redundant code.
+- **DOM Flattening:** Never use a wrapper `<div>` if CSS Flexbox/Grid on the parent can achieve the same layout. If an element looks visually identical without a wrapper, delete the wrapper.
+- **Minimalist Code:** Do not add "extra stuff" or decorative wrappers. If the UI looks clean and functions correctly with 3 lines of HTML instead of 10, use 3.
+
+When you ship React, prefer the official primitives in this package — `<Icon>`, `<EmptyState>`, and `<SigBadge>` from `@carcolacha/signature-style/react` — over hand-rolled equivalents. They already follow every pillar above; a hand-rolled copy is redundant code, and redundant code gets pruned.
+
+## Component Snippets (Sets 01-07)
+
+### Set 01: Shell & Navigation
+The frame every view hangs in: one centered column, one announcing hero, one sticky nav. Reach for this set first — layout is the doctrine everything else composes into.
+
+#### ThemeProvider (`ThemeProvider`)
+```tsx
+import { ThemeProvider } from "@carcolacha/signature-style/react";
+
+<ThemeProvider theme={{ "--color-cake-primary": "#F2CDCD" }}>
+  <App />
+</ThemeProvider>
+```
+
+#### GlobalNav (`GlobalNav`)
+```tsx
+import { GlobalNav } from "@carcolacha/signature-style/react";
+
+const items = [{ href: "#/dashboard", label: "Dashboard" }];
+<GlobalNav items={items} activeHref="#/dashboard" />
+```
+
+#### Tabs (`Tabs`)
+```tsx
+import { Tabs } from "@carcolacha/signature-style/react";
+
+const [moduleId, setModuleId] = useState("core");
+<Tabs
+  label="Dashboard modules"
+  tabs={[{ id: "core", label: "Core" }, { id: "data", label: "Data" }]}
+  activeId={moduleId}
+  onChange={setModuleId}
+/>
+```
+
+#### The sig-shell layout (`SigShell`)
+```tsx
+/* Every view's content renders inside ONE centered column —
+   max-width 1400px, centered, breathing side padding (≥20px of
+   viewport margin at every width). GlobalNav stays OUTSIDE the
+   shell (it is its own bar). Never render tab modules or card
+   grids edge-to-edge: */
+.sig-shell {
+  max-width: 1400px;
+  margin-inline: auto;
+  padding-inline: clamp(20px, 4vw, 48px);
+  padding-bottom: 64px;
+}
+```
+
+### Set 02: Surface & Card Archetypes
+The surfaces people actually read: heroes, cards, badges and the five universal archetypes. Content colors live here — chromatic tokens paint the categories, Flamingo/Teal never do.
+
+#### SurfaceCard (`SurfaceCard`)
+```tsx
+import { SurfaceCard } from "@carcolacha/signature-style/react";
+
+<SurfaceCard eyebrow="Forms" meta="components/forms.tsx" title="Form Controls" interactive>
+  <Input placeholder="Member name" />
+</SurfaceCard>
+<SurfaceCard
+  eyebrow="Workbench" meta="views/workbench.tsx" title="Bento Workbench"
+  interactive accentToken="--color-cake-primary" elevation="floating"
+>
+  <ProgressBar value={72} colorToken="--sig-sky" label="Attendance ratio" />
+</SurfaceCard>
+```
+
+#### PageHero (`PageHero`)
+```tsx
+import { PageHero } from "@carcolacha/signature-style/react";
+
+<PageHero title="THE ENGINE" subtitle="every primitive, one dashboard · live showcase" />
+```
+
+#### Icon (`Icon`)
+```tsx
+import { Icon } from "@carcolacha/signature-style/react";
+
+<Icon name="Rocket" size={16} />
+```
+
+#### Avatar (`Avatar`)
+```tsx
+import { Avatar } from "@carcolacha/signature-style/react";
+
+<Avatar name="Ana Souza" />
+<Avatar name="Priya Nair" size={40} ringToken="--sig-mauve-soft" />
+```
+
+#### SigBadge (`SigBadge`)
+```tsx
+import { SigBadge } from "@carcolacha/signature-style/react";
+
+<SigBadge colorToken="--sig-peach" label="Birthday" />
+```
+
+#### ContentCard (`ContentCard`)
+```tsx
+import { ContentCard } from "@carcolacha/signature-style/react";
+
+<ContentCard
+  category="Catering" categoryToken="--sig-peach"
+  meta={["25 MIN", "SPICY", "$14"]}
+  accentToken="--sig-yellow"
+  title="Birria & Street Taco Catering"
+  description="Slow-braised birria, consomé on the side."
+  action={{ label: "Book the taco cart", onClick: book }}
+/>
+```
+
+#### ReferenceCard (`ReferenceCard`)
+```tsx
+import { ReferenceCard } from "@carcolacha/signature-style/react";
+
+<ReferenceCard
+  tag="JSX" title="The Signature Surface" accentToken="--sig-sky"
+  code={'<SurfaceCard eyebrow="Hi" title="Hello" interactive />'}
+  link="https://example.com/docs"
+  onCopied={() => toast("success", "Snippet copied")}
+/>
+```
+
+#### TierCard (`TierCard`)
+```tsx
+import { TierCard } from "@carcolacha/signature-style/react";
+
+<TierCard
+  name="Arena Pass" price="$49" featured accentToken="--sig-mauve-soft"
+  features={["All 40 game modules", "1v1 & 2v2 brackets", "Spectator betting pot", "Priority seating"]}
+  cta="Claim the pass" onCta={claim}
+/>
+```
+
+#### ProfileCard (`ProfileCard`)
+```tsx
+import { ProfileCard } from "@carcolacha/signature-style/react";
+
+<ProfileCard
+  name="Ana Souza" role="Head of Catering" accentToken="--sig-peach"
+  stats={[
+    { label: "Events", value: "24" },
+    { label: "Members", value: "412" },
+    { label: "Rating", value: "4.9" },
+  ]}
+  skills={[
+    { colorToken: "--sig-peach", label: "Catering" },
+    { colorToken: "--sig-green", label: "Logistics" },
+  ]}
+/>
+```
+
+#### ActionTile (`ActionTile`)
+```tsx
+import { ActionTile } from "@carcolacha/signature-style/react";
+
+<ActionTile
+  title="Open Deck Editor"
+  subtitle="42 prompts · draft mode"
+  icon="SquarePen"
+  kbdShortcut="D"
+  onClick={openEditor}
+/>
+```
+
+#### FlipCard (`FlipCard`)
+```tsx
+import { FlipCard } from "@carcolacha/signature-style/react";
+
+<FlipCard front="Dare: sing the chorus" back="…or forfeit 10 points" />
+```
+
+#### AccordionCard (`AccordionCard`)
+```tsx
+import { AccordionCard } from "@carcolacha/signature-style/react";
+
+<AccordionCard title="House Rules">
+  <p>Ties resolve to rock-paper-scissors; the loser brings the ice.</p>
+</AccordionCard>
+```
+
+#### MatchupCard (`MatchupCard`)
+```tsx
+import { MatchupCard } from "@carcolacha/signature-style/react";
+
+<MatchupCard
+  left={{ name: "Ana Souza", ringToken: "--sig-mauve-soft" }}
+  right={{ name: "Leo Martins", ringToken: "--sig-sky" }}
+  stakes="Winner picks the next venue — loser brings the ice."
+/>
+```
+
+### Set 03: Ergonomic Forms & Inputs
+Format rules sit above the input so people read the constraint before typing — announced by screen readers in the same breath as the label. Errors are states, not popups; every control keeps its native semantics.
+
+#### FormField (`FormField`)
+```tsx
+import { FormField, Input } from "@carcolacha/signature-style/react";
+
+<FormField
+  label="Postal Code"
+  htmlFor="zip"
+  description="5 numbers only · e.g., 79901"
+  validMessage={/^\d{5}$/.test(zip) ? "Valid ZIP" : undefined}
+  error={zip !== "" && !/^\d{5}$/.test(zip) ? "Postal codes are 5 digits" : undefined}
+>
+  <Input id="zip" inputMode="numeric" value={zip} onChange={(e) => setZip(e.target.value)} />
+</FormField>
+<FormField label="Contribution" htmlFor="share" prefix="$" required hint="Suggested $50">
+  <Input id="share" required inputMode="numeric" value={share} onChange={(e) => setShare(e.target.value)} />
+</FormField>
+```
+
+#### Input (`Input`)
+```tsx
+import { Input } from "@carcolacha/signature-style/react";
+
+<Input
+  value={name}
+  onChange={(e) => setName(e.target.value)}
+  error={name.length === 0 && "Name is required"}
+  aria-describedby="name-error"
+/>
+```
+
+#### TextArea (`TextArea`)
+```tsx
+import { TextArea } from "@carcolacha/signature-style/react";
+
+<TextArea rows={4} value={bio} onChange={(e) => setBio(e.target.value)} />
+```
+
+#### Select (`Select`)
+```tsx
+import { Select } from "@carcolacha/signature-style/react";
+
+<Select label="Dietary preference" value={diet} onChange={(e) => setDiet(e.target.value)}>
+  <option value="none">No preference</option>
+  <option value="vegetarian">Vegetarian</option>
+  <option value="vegan">Vegan</option>
+</Select>
+```
+
+#### Checkbox (`Checkbox`)
+```tsx
+import { Checkbox } from "@carcolacha/signature-style/react";
+
+const [agreed, setAgreed] = useState(false);
+<Checkbox checked={agreed} onToggle={setAgreed} label="Send me the invite" />
+```
+
+#### RadioCardGroup (`RadioCardGroup`)
+```tsx
+import { RadioCardGroup } from "@carcolacha/signature-style/react";
+
+const [attendance, setAttendance] = useState("confirmed");
+<RadioCardGroup
+  label="Attendance"
+  name="attendance"
+  value={attendance}
+  onChange={setAttendance}
+  options={[
+    { value: "attending", label: "Attending", description: "See you there" },
+    { value: "maybe", label: "Maybe", description: "Leaning yes — will confirm" },
+  ]}
+/>
+```
+
+#### ToggleSwitch (`ToggleSwitch`)
+```tsx
+import { ToggleSwitch } from "@carcolacha/signature-style/react";
+
+const [on, setOn] = useState(false);
+<ToggleSwitch checked={on} onToggle={setOn} label="Make event public" />
+```
+
+#### PasswordInput (`PasswordInput`)
+```tsx
+import { PasswordInput } from "@carcolacha/signature-style/react";
+
+const [pw, setPw] = useState("");
+<PasswordInput label="Password" value={pw} onChange={setPw} />
+```
+
+#### Button (`Button`)
+```tsx
+import { Button } from "@carcolacha/signature-style/react";
+
+<Button variant="primary" size="md" leftIcon="Check" loading={submitting} type="submit">
+  Check In
+</Button>
+<Button variant="danger" size="sm" onClick={remove}>Remove member</Button>
+```
+
+### Set 04: Analytical Telemetry & Graphs
+The dashboards' math made visible: bars that admit their limits, rings that read at a glance, charts drawn as pure SVG with hover readouts. Reach for this set whenever a number deserves eyes — the colors stay content-only and the digits never jitter.
+
+#### ProgressBar (`ProgressBar`)
+```tsx
+import { ProgressBar } from "@carcolacha/signature-style/react";
+
+<ProgressBar value={72} colorToken="--sig-green" label="Budget remaining" limitText="$720 / $1,000" />
+```
+
+#### StatRing (`StatRing`)
+```tsx
+import { StatRing } from "@carcolacha/signature-style/react";
+
+<StatRing value={85} colorToken="--sig-sky" label="Attendance ratio" size="md" />
+```
+
+#### StatCard (`StatCard`)
+```tsx
+import { StatCard } from "@carcolacha/signature-style/react";
+
+<StatCard
+  label="Confirmed Seats"
+  value="170"
+  delta="+12"
+  deltaDirection="up"
+  sparklineData={[118, 126, 132, 141, 158, 170]}
+  colorToken="--sig-sky"
+/>
+```
+
+#### Sparkline (`Sparkline`)
+```tsx
+import { Sparkline } from "@carcolacha/signature-style/react";
+
+<Sparkline data={[2, 3, 3, 4, 4, 6]} colorToken="--sig-mauve-soft" label="Rooms trend" />
+```
+
+#### BarChart (`BarChart`)
+```tsx
+import { BarChart } from "@carcolacha/signature-style/react";
+
+<BarChart
+  data={[
+    { label: "Venue", value: 800, max: 1000, colorToken: "--sig-mauve-soft" },
+    { label: "Catering", value: 620, max: 900, colorToken: "--sig-peach" },
+    { label: "Invites", value: 240, max: 400, colorToken: "--sig-pink-bright" },
+  ]}
+  orientation="vertical"
+  label="Spending by category"
+/>
+```
+
+#### AreaChart (`AreaChart`)
+```tsx
+import { AreaChart } from "@carcolacha/signature-style/react";
+
+<AreaChart
+  points={[
+    { label: "W1", value: 12 }, { label: "W2", value: 18 },
+    { label: "W3", value: 26 }, { label: "W4", value: 41 },
+  ]}
+  colorToken="--sig-sky"
+  height={200}
+  label="Attendance momentum"
+/>
+```
+
+#### KnowledgeGraph (`KnowledgeGraph`)
+```tsx
+import { KnowledgeGraph, type GraphNode } from "@carcolacha/signature-style/react";
+
+const nodes: GraphNode[] = [
+  { id: "root", label: "Core Engine", categoryToken: "--sig-lavender", note: "Every branch is one layer." },
+  { id: "venue", label: "Venue", parentId: "root", categoryToken: "--sig-mauve-soft" },
+];
+
+<KnowledgeGraph
+  nodes={nodes}
+  addOn
+  onAddNode={(node) => addNode(node)}
+  onSelectNode={(node) => inspect(node)}
+  label="Workbench knowledge graph"
+  height={320}
+/>
+```
+
+#### smoothPath() (`smoothPath`)
+```tsx
+import { smoothPath } from "@carcolacha/signature-style/react";
+
+// Catmull-Rom → bezier path string for N points { x, y } — the same
+// smoothing AreaChart draws with, exported pure for your own SVGs.
+const d = smoothPath([
+  { x: 0, y: 180 }, { x: 60, y: 140 }, { x: 120, y: 90 }, { x: 180, y: 30 },
+]);
+// → "M 0 180 C …" (a ready-to-wear <path d={d} />)
+```
+
+#### layoutGraph() (`layoutGraph`)
+```tsx
+import { layoutGraph, type GraphNode } from "@carcolacha/signature-style/react";
+
+// Deterministic radial layout: roots centered, BFS depth rings at
+// radius 90 + depth·110, children fanned around the parent's angle,
+// ties broken by id hash. Same nodes → same coordinates, always.
+const nodes: GraphNode[] = [
+  { id: "root", label: "Core Engine", categoryToken: "--sig-lavender" },
+  { id: "venue", label: "Venue", parentId: "root", categoryToken: "--sig-mauve-soft" },
+];
+const positions: Record<string, GraphPosition> = layoutGraph(nodes);
+```
+
+#### cubicBezierEdge() (`cubicBezierEdge`)
+```tsx
+import { cubicBezierEdge } from "@carcolacha/signature-style/react";
+
+// One cubic-Bezier edge path per node-with-parent — control points
+// 60% along the radial. Feed it the layoutGraph output.
+const d = cubicBezierEdge(
+  { x: 320, y: 160 },
+  { x: 210, y: 80 },
+);
+// → a ready-to-wear <path d={d} /> connecting parent → child
+```
+
+### Set 05: Chronology & Planners
+Time made visible: the alternating chronology for reading, the controlled manager for working, the flat release chronicle for remembering.
+
+#### EventTimeline (`EventTimeline`)
+```tsx
+import { EventTimeline } from "@carcolacha/signature-style/react";
+
+<EventTimeline
+  events={[{
+    id: "cake",
+    date: "October 2026",
+    time: "15:00",
+    title: "Cake cutting",
+    category: "--sig-peach",
+    categoryLabel: "Birthday",
+    icon: "Cake",
+  }]}
+  onEventSelect={modal.open}
+/>
+```
+
+#### useModal() (`useModal`)
+```tsx
+import { useModal } from "@carcolacha/signature-style/react";
+
+// The hook owns selection state; the component owns the overlay.
+const modal = useModal<TimelineEvent>();
+modal.open(event);   // select + open
+modal.close();       // close + clear
+```
+
+#### EventModal + useModal() (`EventModal`)
+```tsx
+import { EventModal, useModal, type TimelineEvent } from "@carcolacha/signature-style/react";
+
+const modal = useModal<TimelineEvent>();
+{modal.selectedEvent !== null && (
+  <EventModal event={modal.selectedEvent} open={modal.isOpen} onClose={modal.close} />
+)}
+```
+
+#### TimelineManager (`TimelineManager`)
+```tsx
+import { TimelineManager, type TimelineItem } from "@carcolacha/signature-style/react";
+
+<TimelineManager
+  items={items}
+  onAdd={(item) => setItems((cur) => [...cur, { ...item, id: nextId() }])}
+  onToggleSettled={(id) => toggle(id)}
+  onDelete={(id) => remove(id)}
+  onInspect={(item) => modal.open(item)}
+  label="Milestone manager"
+/>
+```
+
+#### ChronicleTimeline (`ChronicleTimeline`)
+```tsx
+import { ChronicleTimeline } from "@carcolacha/signature-style/react";
+
+<ChronicleTimeline
+  label="Version chronicle"
+  releases={[
+    { tag: "v2.5.0", title: "The 12-Column Bento", stat: "whitelist 34", accentToken: "--sig-pink-bright" },
+    { tag: "v2.6.0", title: "Universal Developer Card Suite", stat: "5 archetypes · 3 tiers · 11 accents", accentToken: "--sig-yellow" },
+  ]}
+/>
+```
+
+### Set 06: Data, Editorial & Feedback
+The working set: ledgers that scroll instead of breaking, notes that persist, toasts that resolve, prose that reads, and the honest empty state. When an outcome lands it pushes a toast; when the context matters it stays in a callout.
+
+#### DataTable (`DataTable`)
+```tsx
+import { DataTable } from "@carcolacha/signature-style/react";
+
+<DataTable
+  columns={[
+    { key: "member", header: "Member" },
+    { key: "share", header: "Contribution", numeric: true, align: "right" },
+  ]}
+  rows={[
+    { member: "Ana Souza", share: "$120" },
+    { member: "Leo Martins", share: "$0" },
+  ]}
+  caption="Allocation ledger · updated after every response"
+/>
+```
+
+#### Callout (`Callout`)
+```tsx
+import { Callout } from "@carcolacha/signature-style/react";
+
+<Callout status="warning">3 pending reviews close Friday.</Callout>
+```
+
+#### Carousel (`Carousel`)
+```tsx
+import { Carousel } from "@carcolacha/signature-style/react";
+
+<Carousel label="Palette clippings">
+  <CarouselItem><SigBadge colorToken="--sig-sky" label="Sky" /></CarouselItem>
+  <CarouselItem><SigBadge colorToken="--sig-peach" label="Peach" /></CarouselItem>
+</Carousel>
+```
+
+#### CarouselItem (`CarouselItem`)
+```tsx
+import { CarouselItem } from "@carcolacha/signature-style/react";
+
+{/* Children of <Carousel> MUST be CarouselItem snap slots —
+    one item per scroll-snap step, any content inside. */}
+<CarouselItem>
+  <img src="clipping.png" alt="A palette clipping" />
+</CarouselItem>
+```
+
+#### ProseBlock (`ProseBlock`)
+```tsx
+import { ProseBlock } from "@carcolacha/signature-style/react";
+
+<ProseBlock>
+  <p>First paragraph…</p>
+  <h3>Chapter heading</h3>
+  <blockquote><p>“The quote.”</p><footer>— someone</footer></blockquote>
+  <p>Press <kbd>Ctrl</kbd> + <code>C</code> to copy.</p>
+  <cite>Source, vol. 2</cite>
+</ProseBlock>
+```
+
+#### AnnouncementBanner (`AnnouncementBanner`)
+```tsx
+import { AnnouncementBanner } from "@carcolacha/signature-style/react";
+
+<AnnouncementBanner
+  variant="announcement"
+  action={{ label: "See what shipped", onClick: announce }}
+  dismissible
+  onDismiss={hide}
+>
+  v2.5.0 — live state mode: allocate a seat and watch the ledger, ring, and toast react.
+</AnnouncementBanner>
+```
+
+#### EmptyState (`EmptyState`)
+```tsx
+import { EmptyState } from "@carcolacha/signature-style/react";
+
+<EmptyState icon="PackageOpen" title="Nothing here" message="Add your first event." />
+```
+
+#### ToastProvider (`ToastProvider`)
+```tsx
+import { ToastProvider } from "@carcolacha/signature-style/react";
+
+<ToastProvider>
+  <AttendanceForm />
+</ToastProvider>
+```
+
+#### useToast() (`useToast`)
+```tsx
+import { useToast } from "@carcolacha/signature-style/react";
+
+// inside <AttendanceForm>, beneath the provider:
+const toast = useToast();
+toast("success", "Attendance saved — see you there 🎉");
+```
+
+#### ConfirmDialog (`ConfirmDialog`)
+```tsx
+import { useState } from "react";
+import { Button, ConfirmDialog, useToast } from "@carcolacha/signature-style/react";
+
+// THE DESTRUCTIVE ACTION NORM (4.0.0): every delete/reset routes
+// through ConfirmDialog — Escape, scrim and "No" all cancel; only
+// "Yes" commits. Focus lands on the cancel button on open and
+// returns to the trigger on close.
+const [confirming, setConfirming] = useState(false);
+const toast = useToast();
+<Button variant="danger" leftIcon="Trash" onClick={() => setConfirming(true)}>
+  Delete Node
+</Button>
+<ConfirmDialog
+  open={confirming}
+  title="Delete Node?"
+  description={'This removes "Core Engine" and all edges attached to it. Nodes connected through it are kept.'}
+  cancelLabel="No"
+  confirmLabel="Yes, Delete"
+  onCancel={() => setConfirming(false)}
+  onConfirm={() => {
+    deleteNode(id);
+    setConfirming(false);
+    toast("error", "Node deleted.");
+  }}
+/>
+```
+
+### Set 07: Web Components (zero-react)
+The same Signature Style as six framework-free custom elements — no React, no runtime deps, plain HTMLElement + shadow DOM. Prerequisite: link @carcolacha/signature-style/css once (the --sig-* custom properties INHERIT through shadow-DOM boundaries, so one stylesheet themes every element, data-sig-theme included). Import @carcolacha/signature-style/wc, then write the tags below in any stack — HTML, Vue, Svelte, or JSX.
+
+#### sig-surface-card (`SigWcSurfaceCard`)
+```tsx
+<!-- Prerequisite: import "@carcolacha/signature-style/wc" + link the css once -->
+<sig-surface-card
+  eyebrow="Telemetry"
+  meta="wc/elements.ts"
+  title="Attendance Pulse"
+  accent-token="--sig-peach"
+  elevation="floating"
+  interactive
+>
+  <p>Shadow-DOM body content rides the default slot.</p>
+</sig-surface-card>
+```
+
+#### sig-badge (`SigWcBadge`)
+```tsx
+<sig-badge label="Confirmed" variant="green"></sig-badge>
+<sig-badge label="Info" accent-token="--sig-sky"></sig-badge>
+```
+
+#### sig-progress-bar (`SigWcProgressBar`)
+```tsx
+<sig-progress-bar
+  value="70"
+  max="100"
+  label="Budget remaining"
+  limit-text="70 / 100"
+  accent-token="--sig-cobalt"
+></sig-progress-bar>
+```
+
+#### sig-stat-ring (`SigWcStatRing`)
+```tsx
+<sig-stat-ring
+  value="85"
+  size="120"
+  accent-token="--sig-cobalt"
+  show-value="true"
+></sig-stat-ring>
+
+<!-- setAttribute("value", "40") animates stroke-dashoffset -->
+<!-- total + unit: <sig-stat-ring value="170" total="200" unit="%"> -->
+```
+
+#### sig-callout (`SigWcCallout`)
+```tsx
+<sig-callout status="warning">3 pending responses close Friday.</sig-callout>
+<sig-callout status="success">All 200 seats confirmed.</sig-callout>
+```
+
+#### sig-carousel (`SigWcCarousel`)
+```tsx
+<sig-carousel mode="paged">
+  <div>Slide one</div>
+  <div>Slide two</div>
+  <div>Slide three</div>
+</sig-carousel>
+
+<!-- mode="free" (default): Prev/Next advance one item; paged: one track width -->
+<!-- N grows from the slotchange count — dots + "1 / N" are automatic -->
+```
+
+## Curated Web Dev API & Tool Hub
+
+### UI & Icons
+- **Lucide React** (Open Source) — Tree-shakeable SVG icon set used natively by Signature Style buttons, tiles, and timelines.
+  - Install: `npm i lucide-react`
+  - Pairing: Pass Lucide icon names to <Icon name="..." /> or Button leftIcon/rightIcon; tint content icons with var(--sig-*).
+  - AI Rule: Verify every Lucide icon name against lucide-react before rendering; avoid decorative sparkle or wand icons.
+- **Radix UI Primitives** (Open Source) — Unstyled, WAI-ARIA compliant headless primitives (Popover, Tooltip, DropdownMenu) for complex overlays.
+  - Install: `npm i @radix-ui/react-popover @radix-ui/react-tooltip`
+  - Pairing: Style Radix Content slots with var(--bg-surface), 1px hairline border, var(--radius-card), and var(--z-modal).
+  - AI Rule: Style headless Radix primitives exclusively with --bg-*, --text-*, and 1px hairlines (zero box-shadow).
+- **TanStack Table** (Open Source) — Headless sorting, filtering, and pagination engine when datasets outgrow Signature DataTable.
+  - Install: `npm i @tanstack/react-table`
+  - Pairing: Render TanStack column definitions inside .sig-data-table markup with tabular-nums right alignment.
+  - AI Rule: Use tabular-nums and align: right on numeric TanStack Table columns, wrapped in a horizontal scroll container.
+
+### Data & Public APIs
+- **TanStack Query** (Open Source) — Async server-state cache with background refetching, retries, and optimistic UI updates.
+  - Install: `npm i @tanstack/react-query`
+  - Pairing: Render <SkeletonCard /> or <SkeletonTableRow /> inside fixed-height slots while query.isLoading is true.
+  - AI Rule: Pair TanStack Query loading states with <SkeletonCard /> inside fixed-height containers to prevent layout shift.
+- **Zod** (Open Source) — TypeScript-first schema validation for API responses, JSON imports, and FormField validation.
+  - Install: `npm i zod`
+  - Pairing: Pipe Zod safeParse field errors directly into <FormField error={...}> for peach-accented validation.
+  - AI Rule: Validate all external JSON payloads and URL inputs with Zod schemas before passing data to Signature components.
+- **Open-Meteo Weather API** (Free Tier) — Zero-key public weather and telemetry REST API ideal for testing live Sparkline, AreaChart, and StatCard feeds.
+  - Install: `# No package needed — HTTPS JSON endpoint`
+  - Pairing: Map hourly temperature arrays into <AreaChart points={...} colorToken="--sig-sky" /> with deterministic fallback data.
+  - AI Rule: Always pair Open-Meteo responses with deterministic local fallback arrays so UI renders cleanly offline.
+
+### Backend & Auth
+- **Supabase** (Free Tier) — Postgres database, authentication, storage, and realtime subscriptions with a generous free tier.
+  - Install: `npm i @supabase/supabase-js`
+  - Pairing: Feed Supabase Postgres rows into <DataTable> and use <PasswordInput> + <FormField> for auth forms.
+  - AI Rule: Never expose service_role keys in client code; use Supabase anon keys with Postgres Row Level Security.
+- **Neon Serverless Postgres** (Free Tier) — Serverless Postgres with instant database branching for preview environments and edge functions.
+  - Install: `npm i @neondatabase/serverless`
+  - Pairing: Run Neon SQL queries in edge handlers and stream typed aggregates into <StatCard> sparklines.
+  - AI Rule: Execute @neondatabase/serverless queries only on the server or edge worker, never in browser bundles.
+- **Better Auth** (Open Source) — Framework-agnostic TypeScript authentication with sessions, OAuth, and organization roles.
+  - Install: `npm i better-auth`
+  - Pairing: Render Better Auth login flows using Signature <SurfaceCard>, <PasswordInput>, and <ToastProvider>.
+  - AI Rule: Route auth state errors through <FormField error={...}> and <useToast> for consistent feedback.
+
+### Motion & 3D
+- **Motion (Framer Motion)** (Open Source) — Declarative React spring physics and AnimatePresence exit choreography for UI overlays.
+  - Install: `npm i motion`
+  - Pairing: Use motion/react for opacity and scale springs only; keep one animation engine per file.
+  - AI Rule: Animate only transform, opacity, and clip-path with motion/react and respect reduced-motion preferences.
+- **Anime.js v4** (Open Source) — Lightweight SVG strokeDashoffset and timeline choreography engine.
+  - Install: `npm i animejs`
+  - Pairing: Use Anime.js svg.createDrawable for SVG path draw-on sweeps without importing motion/react in the same file.
+  - AI Rule: Keep Anime.js in its own dedicated module (never mix animejs and motion/react imports in one file).
+- **React Three Fiber** (Open Source) — Declarative Three.js renderer for interactive 3D hero stages and spatial product previews.
+  - Install: `npm i three @react-three/fiber @react-three/drei`
+  - Pairing: Mount <Canvas> inside a 1px hairline <SurfaceCard> and tint scene materials from resolved --sig-* CSS vars.
+  - AI Rule: Pause R3F frameloop or switch to static camera framing when reduced motion is active.
+
+### Deployment & Edge
+- **Cloudflare Workers** (Free Tier) — Global edge compute and static asset hosting with KV, D1 SQLite, and zero cold starts.
+  - Install: `npm i -D wrangler`
+  - Pairing: Serve Vite builds plus /AGENTS.md and /llms.txt directly from Cloudflare static assets with cache headers.
+  - AI Rule: Ensure /AGENTS.md and /llms.txt remain publicly readable static assets when deploying to Cloudflare.
+- **Vercel** (Free Tier) — Zero-config preview deployments, Edge Middleware, and analytics for Vite and React apps.
+  - Install: `npm i -D vercel`
+  - Pairing: Preserve the build-time CSP header or meta tag when deploying Signature Style Vite bundles.
+  - AI Rule: Set strict Content-Security-Policy headers in vercel.json matching Signature Style's font and style rules.
+- **Netlify** (Free Tier) — Static hosting with edge functions, form handling, and branch deploy previews.
+  - Install: `npm i -D netlify-cli`
+  - Pairing: Deploy studio-v5/dist with _headers enforcing CSP and CORS for /llms.txt discovery.
+  - AI Rule: Configure Netlify redirects cleanly so hash routes and /AGENTS.md resolve without 404s.
+
+### Testing & Audits
+- **Signature MCP (Visual Cortex)** (Open Source) — Built-in MCP server that audits WCAG contrast, e1 shadows, GPU motion, and viewport matrices.
+  - Install: `npm --prefix packages/signature-mcp run build`
+  - Pairing: Run audit_contrast, audit_e1_shadows, and audit_motion against your dev server before shipping.
+  - AI Rule: After UI edits, run signature-mcp audit_contrast, audit_e1_shadows, and audit_motion and fix any violations.
+- **Playwright** (Open Source) — Cross-browser E2E testing for responsive overflow checks, keyboard navigation, and live state.
+  - Install: `npm i -D playwright`
+  - Pairing: Verify zero horizontal overflow at 375px and 1440px and assert zero console/page errors.
+  - AI Rule: Include both desktop (1440x900) and mobile (375x812) overflow assertions in Playwright verification scripts.
+- **Axe-Core** (Open Source) — Automated WCAG 2.1 accessibility rule engine for verifying focus order, contrast, and ARIA labels.
+  - Install: `npm i -D axe-core`
+  - Pairing: Validate Mocha, OLED, and Daylight themes plus interactive modals against serious/critical axe rules.
+  - AI Rule: Never disable axe-core color-contrast or aria-progressbar-name checks; fix the underlying tokens or labels.
+
+### AI & Agents
+- **Model Context Protocol (MCP)** (Open Source) — Open standard connecting AI coding agents to live design tools, tokens, and verification audits.
+  - Install: `npm i @modelcontextprotocol/sdk`
+  - Pairing: Expose design tokens and AGENTS.md via MCP Resources alongside browser audit tools.
+  - AI Rule: Query signature://tokens and signature://agents-md MCP resources before generating new components.
+- **llms.txt & AGENTS.md** (Open Source) — Standardized markdown entrypoints so any LLM or coding agent reads your design system without guessing.
+  - Install: `npm run studio:v5:context`
+  - Pairing: Generated directly from tokens.json, SNIPPETS, and ecosystem.ts so docs and code never drift.
+  - AI Rule: Regenerate /AGENTS.md and /llms.txt whenever tokens or curated ecosystem picks change.
+- **Vercel AI SDK** (Open Source) — Unified TypeScript toolkit for streaming text, structured JSON objects, and tool-calling UIs.
+  - Install: `npm i ai`
+  - Pairing: Stream structured responses into <SurfaceCard>, <Callout>, and <AnimatedNumber> components.
+  - AI Rule: Validate AI SDK generateObject outputs with Zod schemas matching Signature component props.
+
+### Fonts & Media
+- **Fontsource (Inter + Mono)** (Open Source) — Self-hosted open-source variable fonts eliminating external Google Fonts latency and CSP exceptions.
+  - Install: `npm i @fontsource-variable/inter @fontsource/jetbrains-mono`
+  - Pairing: Import once in main.tsx so --font-sans renders Inter locally even offline.
+  - AI Rule: Prefer @fontsource-variable/inter for zero-network font loading when building offline-capable apps.
+- **Sharp** (Open Source) — High-speed Node.js image processor for resizing avatars, generating WebP/AVIF assets, and thumbnails.
+  - Install: `npm i -D sharp`
+  - Pairing: Pre-generate 16:9 WebP visuals for <ContentCard> and square crops for <Avatar>.
+  - AI Rule: Resize and convert static media assets to WebP/AVIF at build time via Sharp.
+- **SVGO** (Open Source) — SVG optimizer that strips bloat and preserves viewBox scaling for crisp vector illustrations.
+  - Install: `npm i -D svgo`
+  - Pairing: Optimize custom SVG marks and wire stroke colors to var(--sig-*) or currentColor.
+  - AI Rule: Preserve viewBox and replace hardcoded SVG hex fills with currentColor or var(--sig-*).
+
+## Default Stack AGENTS.md Template
+
+# Project Stack Rules (Signature Style + Curated Ecosystem)
+
+## Core Design System Contract
+- Package: `@carcolacha/signature-style` (wrap root in `<ThemeProvider>` and `<ToastProvider>`).
+- Zero hex literals and zero `box-shadow` in stylesheets; use `var(--bg-*)`, `var(--text-*)`, `var(--color-cake-*)`, and `var(--sig-*)`.
+- Rule of Engagement: `--sig-*` tokens are for content only (badges, charts, nodes); Flamingo & Teal drive structural UI.
+- Motion: animate only `transform`, `opacity`, and `clip-path`, with `prefers-reduced-motion` stand-downs.
+
+## Selected Stack & Agent Rules
+- **Lucide React** (UI & Icons): Verify every Lucide icon name against lucide-react before rendering; avoid decorative sparkle or wand icons.
+- **Radix UI Primitives** (UI & Icons): Style headless Radix primitives exclusively with --bg-*, --text-*, and 1px hairlines (zero box-shadow).
+- **TanStack Table** (UI & Icons): Use tabular-nums and align: right on numeric TanStack Table columns, wrapped in a horizontal scroll container.
+- **TanStack Query** (Data & Public APIs): Pair TanStack Query loading states with <SkeletonCard /> inside fixed-height containers to prevent layout shift.
+
+## Install
+```bash
+npm i @carcolacha/signature-style lucide-react @radix-ui/react-popover @tanstack/react-table @tanstack/react-query
+```

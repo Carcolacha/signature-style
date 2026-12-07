@@ -43,7 +43,7 @@
  * INTERNAL to each template component — Preview is fully interactive;
  * switching templates remounts via key={activeId} (clean state).
  */
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Button, Tabs, useToast } from "@carcolacha/signature-style/react";
 import { PAGE_TEMPLATES } from "../template-registry.js";
@@ -101,9 +101,43 @@ export function TemplatesStudioView({ activeId, onActiveChange }: TemplatesStudi
   const [theme, setTheme] = useState<TemplateTheme>("mocha");
   const [mode, setMode] = useState<TemplateViewMode>("preview");
   const [copied, setCopied] = useState(false);
+  const [inspectGrid, setInspectGrid] = useState(false);
+  const [previewKey, setPreviewKey] = useState(0);
+  const [stageWidth, setStageWidth] = useState(0);
+  const stageRef = useRef<HTMLDivElement | null>(null);
   const copiedTimer = useRef<number | null>(null);
 
   const active = PAGE_TEMPLATES.find((template) => template.id === activeId) ?? PAGE_TEMPLATES[0];
+
+  useEffect(() => {
+    const el = stageRef.current;
+    if (el === null) return undefined;
+    setStageWidth(Math.round(el.getBoundingClientRect().width));
+    if (typeof ResizeObserver === "undefined") return undefined;
+    const observer = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        setStageWidth(Math.round(entry.contentRect.width));
+      }
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  const tierLabel = stageWidth >= 1024 ? "Desktop Grid" : stageWidth >= 640 ? "Tablet 2-Col" : "Mobile Stack";
+  const cliCommand = `npx @carcolacha/signature-style init --template ${active?.id ?? "telemetry"}`;
+  const sourceStats = useMemo(() => {
+    const src = active?.source ?? "";
+    const lines = src === "" ? 0 : src.split("\n").length;
+    const kb = (src.length / 1024).toFixed(1);
+    return { lines, kb };
+  }, [active?.source]);
+
+  const handleCopyCli = useCallback(() => {
+    navigator.clipboard
+      .writeText(cliCommand)
+      .then(() => toast("success", `Copied CLI command: ${cliCommand}`))
+      .catch(() => toast("error", "Clipboard unavailable"));
+  }, [cliCommand, toast]);
 
   // The copied chip's reset timer never outlives the studio.
   useEffect(() => {
@@ -208,6 +242,39 @@ export function TemplatesStudioView({ activeId, onActiveChange }: TemplatesStudi
 
       <p className="tpl-studio__note">{active?.description}</p>
 
+      <div className="tpl-studio__meta-bar" role="region" aria-label="Stage telemetry and quick tools">
+        <span className="view-bar__pill" data-testid="tpl-stage-metrics">
+          {stageWidth > 0 ? `${stageWidth}px` : STAGE_WIDTHS[viewport]} — {tierLabel}
+        </span>
+        <button
+          type="button"
+          className="view-bar__seg-btn"
+          aria-pressed={inspectGrid}
+          data-testid="tpl-inspect-grid"
+          onClick={() => setInspectGrid((on) => !on)}
+        >
+          Inspect Grid
+        </button>
+        <Button
+          size="sm"
+          variant="secondary"
+          leftIcon="Terminal"
+          data-testid="tpl-copy-cli"
+          onClick={handleCopyCli}
+        >
+          Copy CLI
+        </Button>
+        <Button
+          size="sm"
+          variant="secondary"
+          leftIcon="RotateCcw"
+          data-testid="tpl-reset-preview"
+          onClick={() => setPreviewKey((k) => k + 1)}
+        >
+          Reset Preview
+        </Button>
+      </div>
+
       {/* THE STAGE — the theme wrapper carries data-sig-theme (the
           tokens.css theme blocks are plain attribute selectors, so the
           swap is scoped to this subtree), the stage owns the emulator
@@ -217,15 +284,26 @@ export function TemplatesStudioView({ activeId, onActiveChange }: TemplatesStudi
         data-sig-theme={theme === "mocha" ? undefined : theme}
         data-testid="tpl-stage-wrap"
       >
-        <div className="tpl-studio__stage" style={{ width: STAGE_WIDTHS[viewport] }} data-testid="tpl-stage">
+        <div
+          ref={stageRef}
+          className="tpl-studio__stage"
+          style={{ width: STAGE_WIDTHS[viewport] }}
+          data-inspect={inspectGrid ? "true" : undefined}
+          data-testid="tpl-stage"
+        >
           {mode === "preview" ? (
-            <div key={active?.id ?? "telemetry"} data-testid="tpl-preview">
+            <div key={`${active?.id ?? "telemetry"}-${previewKey}`} data-testid="tpl-preview">
               {active !== undefined ? <active.Component /> : null}
             </div>
           ) : (
-            <pre className="tpl-studio__code" data-testid="tpl-code">
-              <code>{active?.source ?? ""}</code>
-            </pre>
+            <>
+              <p className="tpl-studio__note">
+                {sourceStats.lines} lines, {sourceStats.kb} KB standalone TSX
+              </p>
+              <pre className="tpl-studio__code" data-testid="tpl-code">
+                <code>{active?.source ?? ""}</code>
+              </pre>
+            </>
           )}
         </div>
       </div>
