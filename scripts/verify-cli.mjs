@@ -91,7 +91,7 @@ function check(ok, label, detail = "") {
  * @returns {string}
  */
 function read(path) {
-  return existsSync(path) ? readFileSync(path, "utf8") : "";
+  return existsSync(path) ? readFileSync(path, "utf8").replace(/\r\n/g, "\n") : "";
 }
 
 /**
@@ -421,7 +421,7 @@ function gateCli1() {
  * @returns {{map: Record<string, string>, order: string[]}}
  */
 function parseTokensRoot() {
-  const css = readFileSync(join(root, "css", "tokens.css"), "utf8");
+  const css = readFileSync(join(root, "css", "tokens.css"), "utf8").replace(/\r\n/g, "\n");
   const block = css.match(/:root \{\n([\s\S]*?)\n  \}/);
   if (!block) throw new Error("cli2: could not locate the :root block in css/tokens.css");
   const clean = block[1].replace(/\/\*[\s\S]*?\*\//g, "");
@@ -514,7 +514,10 @@ async function gateTpl3() {
   const cliSrc = read(CLI);
   check(cliSrc.includes("PAGE_TEMPLATES, PAGE_TEMPLATE_NAMES"), "tpl3 \u00b7 cli.mjs imports the template map");
   check(cliSrc.includes('["minimal", "bento", ...PAGE_TEMPLATE_NAMES]'), "tpl3 \u00b7 cli.mjs TEMPLATE_NAMES grows the page templates");
-  check(cliSrc.includes("opts.template in PAGE_TEMPLATES"), "tpl3 \u00b7 cli.mjs buildFiles handles the page templates");
+  check(
+    cliSrc.includes("opts.template in PAGE_TEMPLATES") || cliSrc.includes("Object.hasOwn(PAGE_TEMPLATES, opts.template)"),
+    "tpl3 \u00b7 cli.mjs buildFiles handles the page templates",
+  );
 }
 
 // ---------------------------------------------------------------------------

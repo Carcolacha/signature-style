@@ -20,7 +20,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Literal, Optional
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 AttendanceStatus = Literal["confirmed", "pending", "declined"]
 
@@ -47,10 +47,10 @@ class User(BaseModel):
 
     model_config = {"populate_by_name": True}
 
-    id: str
-    name: str
-    email: str
-    created_at: str = Field(alias="createdAt")
+    id: str = Field(min_length=1, max_length=128)
+    name: str = Field(min_length=1, max_length=200)
+    email: str = Field(min_length=3, max_length=320)
+    created_at: str = Field(alias="createdAt", max_length=64)
 
 
 class EventIn(BaseModel):
@@ -58,14 +58,14 @@ class EventIn(BaseModel):
 
     model_config = {"populate_by_name": True}
 
-    owner_id: str = Field(alias="ownerId")
-    title: str
-    month: str
-    date: str
-    time: Optional[str] = None
-    color_token: str = Field(alias="colorToken")
-    icon_name: Optional[str] = Field(default=None, alias="iconName")
-    description: Optional[str] = None
+    owner_id: str = Field(alias="ownerId", min_length=1, max_length=128)
+    title: str = Field(min_length=1, max_length=200)
+    month: str = Field(min_length=1, max_length=64)
+    date: str = Field(min_length=1, max_length=64)
+    time: Optional[str] = Field(default=None, max_length=32)
+    color_token: str = Field(alias="colorToken", min_length=6, max_length=64)
+    icon_name: Optional[str] = Field(default=None, alias="iconName", max_length=64)
+    description: Optional[str] = Field(default=None, max_length=2000)
 
     @field_validator("color_token")
     @classmethod
@@ -88,8 +88,8 @@ class AttendeeIn(BaseModel):
 
     model_config = {"populate_by_name": True}
 
-    event_id: str = Field(alias="eventId")
-    name: str
+    event_id: str = Field(alias="eventId", min_length=1, max_length=128)
+    name: str = Field(min_length=1, max_length=200)
     attendance: AttendanceStatus = "pending"
     allocation_cents: int = Field(default=0, alias="allocationCents")
 
@@ -113,10 +113,10 @@ class LedgerEntryIn(BaseModel):
 
     model_config = {"populate_by_name": True}
 
-    event_id: str = Field(alias="eventId")
-    attendee_id: str = Field(alias="attendeeId")
+    event_id: str = Field(alias="eventId", min_length=1, max_length=128)
+    attendee_id: str = Field(alias="attendeeId", min_length=1, max_length=128)
     amount_cents: int = Field(alias="amountCents")
-    memo: Optional[str] = None
+    memo: Optional[str] = Field(default=None, max_length=500)
 
     @field_validator("amount_cents")
     @classmethod
@@ -139,11 +139,11 @@ class MilestoneIn(BaseModel):
 
     model_config = {"populate_by_name": True}
 
-    event_id: str = Field(alias="eventId")
-    title: str
-    month: str
-    category_token: str = Field(alias="categoryToken")
-    category_label: Optional[str] = Field(default=None, alias="categoryLabel")
+    event_id: str = Field(alias="eventId", min_length=1, max_length=128)
+    title: str = Field(min_length=1, max_length=200)
+    month: str = Field(min_length=1, max_length=64)
+    category_token: str = Field(alias="categoryToken", min_length=6, max_length=64)
+    category_label: Optional[str] = Field(default=None, alias="categoryLabel", max_length=200)
     settled: bool = False
 
     @field_validator("category_token")
@@ -171,13 +171,13 @@ class GraphNodeRecordIn(BaseModel):
 
     model_config = {"populate_by_name": True}
 
-    workspace_id: str = Field(alias="workspaceId")
-    label: str
-    category_token: str = Field(alias="categoryToken")
-    note: Optional[str] = None
-    parent_id: Optional[str] = Field(default=None, alias="parentId")
-    event_id: Optional[str] = Field(default=None, alias="eventId")
-    tags: Optional[list[str]] = None
+    workspace_id: str = Field(alias="workspaceId", min_length=1, max_length=128)
+    label: str = Field(min_length=1, max_length=200)
+    category_token: str = Field(alias="categoryToken", min_length=6, max_length=64)
+    note: Optional[str] = Field(default=None, max_length=2000)
+    parent_id: Optional[str] = Field(default=None, alias="parentId", max_length=128)
+    event_id: Optional[str] = Field(default=None, alias="eventId", max_length=128)
+    tags: Optional[list[str]] = Field(default=None, max_length=50)
 
     @field_validator("tags")
     @classmethod
@@ -186,8 +186,8 @@ class GraphNodeRecordIn(BaseModel):
         if value is None:
             return None
         for tag in value:
-            if not isinstance(tag, str) or not tag:
-                raise ValueError("tags must be an array of non-empty strings")
+            if not isinstance(tag, str) or not tag or len(tag) > 64:
+                raise ValueError("tags must be an array of non-empty strings (<= 64 chars)")
         return value
 
 
@@ -203,9 +203,9 @@ class FlashcardDeckIn(BaseModel):
 
     model_config = {"populate_by_name": True}
 
-    title: str
-    owner_id: str = Field(alias="ownerId")
-    event_id: Optional[str] = Field(default=None, alias="eventId")
+    title: str = Field(min_length=1, max_length=200)
+    owner_id: str = Field(alias="ownerId", min_length=1, max_length=128)
+    event_id: Optional[str] = Field(default=None, alias="eventId", max_length=128)
 
 
 class FlashcardDeck(FlashcardDeckIn):
@@ -218,9 +218,9 @@ class FlashcardDeck(FlashcardDeckIn):
 class FlashcardIn(BaseModel):
     """POST /decks/{id}/flashcards body."""
 
-    deck_id: str = Field(alias="deckId")
-    front: str
-    back: str
+    deck_id: str = Field(alias="deckId", min_length=1, max_length=128)
+    front: str = Field(min_length=1, max_length=1000)
+    back: str = Field(min_length=1, max_length=2000)
     position: int
 
 
@@ -235,13 +235,20 @@ class GameMatchupIn(BaseModel):
 
     model_config = {"populate_by_name": True}
 
-    event_id: str = Field(alias="eventId")
-    player_a_id: str = Field(alias="playerAId")
-    player_b_id: Optional[str] = Field(default=None, alias="playerBId")
-    partner_a_id: Optional[str] = Field(default=None, alias="partnerAId")
-    partner_b_id: Optional[str] = Field(default=None, alias="partnerBId")
-    stakes: Optional[str] = None
+    event_id: str = Field(alias="eventId", min_length=1, max_length=128)
+    player_a_id: str = Field(alias="playerAId", min_length=1, max_length=128)
+    player_b_id: Optional[str] = Field(default=None, alias="playerBId", max_length=128)
+    partner_a_id: Optional[str] = Field(default=None, alias="partnerAId", max_length=128)
+    partner_b_id: Optional[str] = Field(default=None, alias="partnerBId", max_length=128)
+    stakes: Optional[str] = Field(default=None, max_length=200)
     mode: Literal["1v1", "2v2"] = "1v1"
+
+    @model_validator(mode="after")
+    def validate_mode_partners(self) -> "GameMatchupIn":
+        """The SCHEMA_V3 CHECK: 2v2 requires both partners."""
+        if self.mode == "2v2" and (not self.partner_a_id or not self.partner_b_id):
+            raise ValueError("mode 2v2 requires partnerAId and partnerBId")
+        return self
 
 
 class GameMatchup(GameMatchupIn):

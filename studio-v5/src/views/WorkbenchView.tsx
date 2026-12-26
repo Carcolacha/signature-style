@@ -332,6 +332,46 @@ export function WorkbenchView({ badges, onDownloadCss, onCopyCss }: WorkbenchVie
             </div>
           </section>
 
+          <section className="v5-panel" aria-label="Surface and accent token harmony">
+            <div className="v5-panel__head">
+              <h2 className="v5-panel__title">Surface &amp; Accent Harmony</h2>
+              <span className="v5-panel__meta">Click to copy</span>
+            </div>
+            <div className="v5-wb-harmony" role="group" aria-label="Core Catppuccin surface and accent tokens">
+              {[
+                { label: "Base", varName: "--bg-base" },
+                { label: "Surface", varName: "--bg-surface" },
+                { label: "Inset", varName: "--bg-inset" },
+                { label: "Flamingo", varName: "--color-cake-primary" },
+                { label: "Teal", varName: "--color-cake-secondary" },
+              ].map((tok) => (
+                <button
+                  key={tok.varName}
+                  type="button"
+                  className="v5-wb-harmony-chip"
+                  aria-label={`Copy ${tok.label} token ${tok.varName}`}
+                  onClick={() => {
+                    if (navigator.clipboard === undefined) {
+                      toast("error", "Clipboard unavailable.");
+                      return;
+                    }
+                    navigator.clipboard
+                      .writeText(`var(${tok.varName})`)
+                      .then(() => toast("success", `Copied var(${tok.varName}).`))
+                      .catch(() => toast("error", "Clipboard unavailable."));
+                  }}
+                >
+                  <span
+                    className="v5-wb-harmony-swatch"
+                    aria-hidden="true"
+                    style={{ background: `var(${tok.varName})` }}
+                  />
+                  <span>{tok.label}</span>
+                </button>
+              ))}
+            </div>
+          </section>
+
           <section className="v5-panel">
             <div className="v5-panel__head">
               <h2 className="v5-panel__title">Contrast Verification</h2>

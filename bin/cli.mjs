@@ -65,6 +65,7 @@ class CliError extends Error {}
  * @returns {string} the file content
  */
 function renderTokensCss(themeName) {
+  if (!Object.hasOwn(THEMES, themeName)) throw new CliError(`invalid --theme "${themeName}"`);
   const resolved = resolveThemeTokens(themeName);
   const header = `/* ==========================================================================
    SIGNATURE STYLE — signature-tokens.css
@@ -573,7 +574,7 @@ ${BENTO_CSS.split("\n").map((line) => "    " + line).join("\n")}
  */
 function renderReadme(ctx) {
   const isTsx = ctx.detection.starter === "tsx" && ctx.template === "bento";
-  const pageTemplate = ctx.template in PAGE_TEMPLATES ? PAGE_TEMPLATES[ctx.template] : null;
+  const pageTemplate = Object.hasOwn(PAGE_TEMPLATES, ctx.template) ? PAGE_TEMPLATES[ctx.template] : null;
   const pageIsTsx = pageTemplate !== null && ctx.detection.starter === "tsx";
   const files = ["`signature-tokens.css` — the resolved **" + ctx.theme + "** theme as one `:root` block (geometry preset **standard** baked in: 8px UI / 12px cards)"];
   if (ctx.template === "bento") {
@@ -697,6 +698,7 @@ function parseArgv(args) {
         break;
       case "--dir":
         opts.dir = takeValue(args, ++i, arg);
+        if (opts.dir.trim() === "" || opts.dir.includes("\0")) throw new CliError("flag --dir requires a non-empty valid path");
         opts.explicit.add("dir");
         break;
       case "--force":
@@ -732,7 +734,7 @@ function parseArgv(args) {
  */
 function takeValue(args, index, flag) {
   const value = args[index];
-  if (value === undefined || value.startsWith("--")) {
+  if (value === undefined || value.startsWith("--") || value.includes("\0")) {
     throw new CliError(`flag ${flag} requires a value — e.g. ${flag} bento`);
   }
   return value;
@@ -879,12 +881,23 @@ function detectFramework(targetDir) {
  * @param {string} name
  * @returns {boolean}
  */
+function hasUnsafeKeys(value, depth = 0) {
+  if (depth > 12) return true;
+  if (Array.isArray(value)) return value.some((item) => hasUnsafeKeys(item, depth + 1));
+  if (value === null || typeof value !== "object") return false;
+  for (const key of Object.keys(value)) {
+    if (key === "__proto__" || key === "constructor" || key === "prototype") return true;
+    if (hasUnsafeKeys(value[key], depth + 1)) return true;
+  }
+  return false;
+}
 function hasDependency(targetDir, name) {
   const pkgPath = join(targetDir, "package.json");
   if (!existsSync(pkgPath)) return false;
   try {
     const pkg = JSON.parse(readFileSync(pkgPath, "utf8"));
-    return Boolean((pkg.dependencies && pkg.dependencies[name]) || (pkg.devDependencies && pkg.devDependencies[name]));
+    if (pkg === null || typeof pkg !== "object" || hasUnsafeKeys(pkg)) return false;
+    return Boolean((pkg.dependencies && Object.hasOwn(pkg.dependencies, name)) || (pkg.devDependencies && Object.hasOwn(pkg.devDependencies, name)));
   } catch {
     return false; // malformed package.json must never crash the scaffold
   }
@@ -917,7 +930,7 @@ function buildFiles(opts, detection) {
     } else {
       plan.push({ name: "signature-starter.html", content: HTML_STARTER });
     }
-  } else if (opts.template in PAGE_TEMPLATES) {
+  } else if (Object.hasOwn(PAGE_TEMPLATES, opts.template)) {
     const pageTemplate = PAGE_TEMPLATES[opts.template];
     if (detection.starter === "tsx") {
       plan.push({ name: pageTemplate.tsxName, content: pageTemplate.tsxSource });
@@ -963,7 +976,7 @@ function injectFiles(plan, targetDir, force) {
  */
 function printSummary(opts, detection, targetDir) {
   const tsx = opts.template === "bento" && detection.starter === "tsx";
-  const pageTemplate = opts.template in PAGE_TEMPLATES ? PAGE_TEMPLATES[opts.template] : null;
+  const pageTemplate = Object.hasOwn(PAGE_TEMPLATES, opts.template) ? PAGE_TEMPLATES[opts.template] : null;
   const pageTsx = pageTemplate !== null && detection.starter === "tsx";
   const steps = [];
   if (tsx) {
@@ -1000,6 +1013,7 @@ function printSummary(opts, detection, targetDir) {
  * @returns {Promise<void>}
  */
 async function runInit(opts) {
+  if (typeof opts.dir !== "string" || opts.dir.trim() === "" || opts.dir.includes("\0")) throw new CliError("flag --dir requires a non-empty valid path");
   if (!isAbsolute(opts.dir)) opts.dir = resolve(process.cwd(), opts.dir);
   const targetDir = resolve(opts.dir);
 

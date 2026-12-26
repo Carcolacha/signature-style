@@ -43,8 +43,13 @@
  *         --template set (they may only appear in retirement notes).
  */
 
+const norm = (s) => (typeof s === "string" ? s.replace(/\r\n/g, "\n") : s);
+
 /* ---- (cd1) FLIPCARD GEOMETRY ------------------------------------------------ */
 export function gateCd1({ cardsTsx, cardsCss, cardsDts }) {
+  cardsTsx = norm(cardsTsx);
+  cardsCss = norm(cardsCss);
+  cardsDts = norm(cardsDts);
   const failures = [];
   // css side — the true-3D anatomy.
   const flipBlock = cardsCss.slice(cardsCss.indexOf(".sig-flip-card {"), cardsCss.indexOf(".sig-flip-card:focus-visible"));
@@ -112,6 +117,9 @@ export function gateCd1({ cardsTsx, cardsCss, cardsDts }) {
 
 /* ---- (cd2) ACCORDIONCARD GRID-ROWS EXPANSION --------------------------------- */
 export function gateCd2({ cardsCss, cardsTsx, styles }) {
+  cardsCss = norm(cardsCss);
+  cardsTsx = norm(cardsTsx);
+  styles = norm(styles);
   const failures = [];
   const bodyBlock = cardsCss.slice(cardsCss.indexOf(".sig-accordion__body {"), cardsCss.indexOf(".sig-accordion__body-inner"));
   for (const [needle, label] of [
@@ -155,6 +163,12 @@ export function gateCd2({ cardsCss, cardsTsx, styles }) {
 
 /* ---- (ov1) THE CONFIRMDIALOG NORM --------------------------------------------- */
 export function gateOv1({ overlaysTsx, overlaysCss, overlaysDts, bundleCss, umbrellaDts, indexTsx }) {
+  overlaysTsx = norm(overlaysTsx);
+  overlaysCss = norm(overlaysCss);
+  overlaysDts = norm(overlaysDts);
+  bundleCss = norm(bundleCss);
+  umbrellaDts = norm(umbrellaDts);
+  indexTsx = norm(indexTsx);
   const failures = [];
   // component side — the trapped, escaped, crimson dialog.
   for (const [needle, label] of [
@@ -240,6 +254,8 @@ function contrastRatio(fg, bg) {
 
 /* ---- (gs1) GRAPH STUDIO DESTRUCTIVE WIRING ------------------------------------- */
 export function gateGs1({ studio, app }) {
+  studio = norm(studio);
+  app = norm(app);
   const failures = [];
   for (const [needle, label] of [
     ['data-testid="studio-delete-node"', "the inspector Delete Node button"],
@@ -283,6 +299,9 @@ export function gateGs1({ studio, app }) {
 
 /* ---- (ml1) THE REBUILT MOTION LAB ------------------------------------------------ */
 export function gateMl1({ motionLab, motionCss, motionSnippets }) {
+  motionLab = norm(motionLab);
+  motionCss = norm(motionCss);
+  motionSnippets = norm(motionSnippets);
   const failures = [];
   // The six showcases + their triggers.
   for (const [needle, label] of [
@@ -361,6 +380,12 @@ export function gateMl1({ motionLab, motionCss, motionSnippets }) {
 
 /* ---- (cli) THE TEMPLATE SET NEEDLES ----------------------------------------------- */
 export function gateCli({ registrySrc, sourcesSrc, cliSrc, templatesBinSrc, studioSrc, app }) {
+  registrySrc = norm(registrySrc);
+  sourcesSrc = norm(sourcesSrc);
+  cliSrc = norm(cliSrc);
+  templatesBinSrc = norm(templatesBinSrc);
+  studioSrc = norm(studioSrc);
+  app = norm(app);
   const failures = [];
   for (const [needle, label] of [
     ['id: "telemetry"', "the registry carries telemetry"],

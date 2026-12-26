@@ -11,6 +11,7 @@ import {
 import { LatexMath } from "../lib/latex-mathml.js";
 import { CodeBlock, type CodeLanguage } from "../lib/syntax-highlight.js";
 import { evaluateCell, gridToCsv } from "../lib/sheet-formula.js";
+import { safeHref } from "../data/workspace.js";
 
 const MATH_PRESETS = [
   { id: "euler", label: "Euler's Identity", tex: "e^{i\\pi} + 1 = 0" },
@@ -406,9 +407,9 @@ export function KnowledgeSuiteView() {
                     Cite
                   </Button>
                   <a
-                    href={src.url}
+                    href={safeHref(src.url)}
                     target="_blank"
-                    rel="noreferrer noopener"
+                    rel="noopener noreferrer"
                     className="v5-rail__action-link"
                   >
                     Open Source

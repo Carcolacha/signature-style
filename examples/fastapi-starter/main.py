@@ -69,9 +69,9 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173"],
-    allow_credentials=True,
+    allow_credentials=False,
     allow_methods=["GET", "POST"],
-    allow_headers=["*"],
+    allow_headers=["Content-Type", "Accept"],
 )
 
 
@@ -173,6 +173,68 @@ async def security_headers(
     if request.url.path in _DOCS_PATHS:
         response.headers["Content-Security-Policy"] = _DOCS_CSP
     return response
+
+
+class RequestSizeLimitMiddleware:
+    """Enforce MAX_REQUEST_BYTES on Content-Length and chunked POST/PUT/PATCH bodies."""
+
+    def __init__(self, app: Any) -> None:
+        self.app = app
+
+    async def __call__(
+        self,
+        scope: dict[str, Any],
+        receive: Callable[[], Awaitable[dict[str, Any]]],
+        send: Callable[[dict[str, Any]], Awaitable[None]],
+    ) -> None:
+        if scope.get("type") != "http":
+            await self.app(scope, receive, send)
+            return
+
+        headers = {k.lower(): v for k, v in scope.get("headers", [])}
+        raw_cl = headers.get(b"content-length")
+        cl_text = raw_cl.decode("latin-1") if raw_cl is not None else None
+        if _content_length_too_large(cl_text):
+            response = _request_too_large()
+            await response(scope, receive, send)
+            return
+
+        if scope.get("method") in ("POST", "PUT", "PATCH"):
+            total = 0
+            buffered: list[bytes] = []
+            while True:
+                message = await receive()
+                if message.get("type") == "http.request":
+                    chunk = message.get("body", b"")
+                    total += len(chunk)
+                    if total > MAX_REQUEST_BYTES:
+                        response = _request_too_large()
+                        await response(scope, receive, send)
+                        return
+                    if chunk:
+                        buffered.append(chunk)
+                    if not message.get("more_body", False):
+                        break
+                elif message.get("type") == "http.disconnect":
+                    return
+
+            body_bytes = b"".join(buffered)
+            sent_body = False
+
+            async def replay_receive() -> dict[str, Any]:
+                nonlocal sent_body
+                if not sent_body:
+                    sent_body = True
+                    return {"type": "http.request", "body": body_bytes, "more_body": False}
+                return await receive()
+
+            await self.app(scope, replay_receive, send)
+            return
+
+        await self.app(scope, receive, send)
+
+
+app.add_middleware(RequestSizeLimitMiddleware)
 
 
 # The 422 validation shape rides FastAPI's default; the ApiError envelope
@@ -526,12 +588,12 @@ def create_matchup(event_id: str, body: GameMatchupIn) -> GameMatchup:
     if database.query_one("SELECT id FROM events WHERE id = ?", (event_id,)) is None:
         raise _not_found()
     matchup_id = new_id("mnt")
-    created = GameMatchup(
-        id=matchup_id,
-        created_at=database._now(),
-        **{**body.model_dump(by_alias=True), "eventId": event_id},
-    )
     try:
+        created = GameMatchup(
+            id=matchup_id,
+            created_at=database._now(),
+            **{**body.model_dump(by_alias=True), "eventId": event_id},
+        )
         database.execute(
             """
             INSERT INTO game_matchups
@@ -555,7 +617,7 @@ def create_matchup(event_id: str, body: GameMatchupIn) -> GameMatchup:
             status_code=422,
             detail=ApiError(
                 code="validation_error",
-                message=str(error),
+                message="Matchup violates mode constraints: mode '2v2' requires both partnerAId and partnerBId.",
             ).model_dump(),
         ) from error
     return created

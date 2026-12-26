@@ -684,7 +684,7 @@ export function GraphStudioView({
           <button
             type="button"
             className="graph-studio__zoom-readout graph-studio__zoom-reset"
-            aria-label="Reset layout and zoom"
+            aria-label={`${Math.round(view.zoom * 100)}% — Reset layout and zoom`}
             title="Reset layout and zoom"
             onClick={() => {
               graphRef.current?.autoArrange();
