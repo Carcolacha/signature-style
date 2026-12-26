@@ -805,7 +805,11 @@
  * Prints PASS and exits 0; prints FAIL + reasons and exits 1.
  */
 
-import { readFileSync, writeFileSync, unlinkSync, existsSync, readdirSync } from "node:fs";
+import { readFileSync as rawReadFileSync, writeFileSync, unlinkSync, existsSync, readdirSync } from "node:fs";
+const readFileSync = (file, options) => {
+  const out = rawReadFileSync(file, options);
+  return typeof out === "string" ? out.replace(/\r\n/g, "\n") : out;
+};
 import { execFileSync, spawnSync } from "node:child_process";
 import { resolve, dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -1707,8 +1711,8 @@ if (b7Changed.some((f) => f.startsWith("tools/mcp-viz/node_modules/"))) {
 // kinetic tokens, each with a name/value/description.
 try {
   const tokensNow = JSON.parse(readFileSync(resolve(root, "tokens.json"), "utf8"));
-  if (tokensNow.meta?.version !== "4.3.0") {
-    failures.push(`(b7) SAFETY: tokens.json meta.version must be EXACTLY "4.3.0", found ${JSON.stringify(tokensNow.meta?.version)}`);
+  if (tokensNow.meta?.version !== "4.4.0") {
+    failures.push(`(b7) SAFETY: tokens.json meta.version must be EXACTLY "4.4.0", found ${JSON.stringify(tokensNow.meta?.version)}`);
   }
   const MOTION_NAMES_370 = [
     "--ease-spring-snappy", "--ease-spring-gentle", "--ease-kinetic-out", "--ease-glide",

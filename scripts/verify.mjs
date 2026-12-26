@@ -1571,7 +1571,7 @@ try {
 // gates against MUTATED copies — the negative tests prove every gate
 // here can actually fail.
 {
-  const read = (rel) => readFileSync(resolve(root, rel), "utf8");
+  const read = (rel) => readFileSync(resolve(root, rel), "utf8").replace(/\r\n/g, "\n");
   const mmFiles = {
     styles: read("playground/styles.css"),
     telemetry: read("playground/templates/TelemetryCenterTemplate.tsx"),
@@ -1596,7 +1596,7 @@ try {
 // gates against MUTATED copies — the negative tests prove every gate
 // here can actually fail.
 {
-  const read = (rel) => readFileSync(resolve(root, rel), "utf8");
+  const read = (rel) => readFileSync(resolve(root, rel), "utf8").replace(/\r\n/g, "\n");
   const v400Files = {
     cardsTsx: read("react/cards.tsx"),
     cardsCss: read("css/cards.css"),

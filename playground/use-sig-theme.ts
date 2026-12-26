@@ -57,7 +57,10 @@ function isPrefsShape(value: unknown): boolean {
 function readStored<T>(key: string): T | null {
   try {
     const raw = window.localStorage.getItem(key);
-    return raw === null ? null : (JSON.parse(raw) as T);
+    if (raw === null) return null;
+    const parsed: unknown = JSON.parse(raw);
+    if (hasUnsafeKeys(parsed)) return null;
+    return parsed as T;
   } catch {
     return null;
   }
@@ -79,8 +82,16 @@ function legacyPrefsSeed(fallback: SigPrefs): { seed: SigPrefs; picked: boolean 
       picked: true,
     };
   }
-  const legacyTheme = readStored<SigThemeName>(THEME_STORAGE_KEY);
-  const legacyRadius = readStored<SigRadiusName>(RADIUS_STORAGE_KEY);
+  const rawLegacyTheme = readStored<unknown>(THEME_STORAGE_KEY);
+  const rawLegacyRadius = readStored<unknown>(RADIUS_STORAGE_KEY);
+  const legacyTheme =
+    typeof rawLegacyTheme === "string" && THEME_NAMES.has(rawLegacyTheme)
+      ? (rawLegacyTheme as SigThemeName)
+      : null;
+  const legacyRadius =
+    typeof rawLegacyRadius === "string" && RADIUS_NAMES.has(rawLegacyRadius)
+      ? (rawLegacyRadius as SigRadiusName)
+      : null;
   if (legacyTheme === null && legacyRadius === null) {
     return { seed: fallback, picked: false };
   }

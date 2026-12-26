@@ -112,11 +112,19 @@ function isLinksArrayRead(value: unknown): boolean {
   );
 }
 
-/** Prefs: a plain record with no pollution keys (the typed fields are
-    the theme customizer's contract — the SigPrefs cast stays scoped to
-    that shape, the guard here rejects junk envelopes). */
+const PREF_THEMES: ReadonlySet<string> = new Set(["mocha", "oled", "daylight"]);
+const PREF_RADII: ReadonlySet<string> = new Set(["standard", "sharp"]);
+const PREF_LAYOUTS: ReadonlySet<string> = new Set(["free", "tree", "radial"]);
+
+/** Prefs: a plain record with no pollution keys and exact enum axes. */
 function isPrefsRecord(value: unknown): boolean {
-  return !hasUnsafeKeys(value) && isRecord(value);
+  if (hasUnsafeKeys(value) || !isRecord(value)) return false;
+  if (typeof value.theme !== "string" || !PREF_THEMES.has(value.theme)) return false;
+  if (typeof value.radius !== "string" || !PREF_RADII.has(value.radius)) return false;
+  return (
+    value.graphLayout === undefined ||
+    (typeof value.graphLayout === "string" && PREF_LAYOUTS.has(value.graphLayout))
+  );
 }
 
 export interface RepositoryOptions {
@@ -196,7 +204,7 @@ export function createLocalStorageRepository(
       return writeJson(KEYS.timeline, items, () => Array.isArray(items));
     },
     savePrefs(prefs: SigPrefs): Promise<void> {
-      return writeJson(KEYS.prefs, prefs, () => prefs !== null && typeof prefs === "object");
+      return writeJson(KEYS.prefs, prefs, () => isPrefsRecord(prefs));
     },
     saveLinks(links: GraphEdge[]): Promise<void> {
       return writeJson("sig.workspace.v3.links", links, () => Array.isArray(links));

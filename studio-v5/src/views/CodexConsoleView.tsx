@@ -8,6 +8,7 @@ import {
   useToast,
 } from "@carcolacha/signature-style/react";
 import type { DataTableColumn } from "@carcolacha/signature-style/react";
+import { safeHref } from "../data/workspace.js";
 
 type CodexMode = "human" | "ai" | "mcp";
 
@@ -499,7 +500,7 @@ export function CodexConsoleView({ activeTheme }: { activeTheme: string }) {
                     <Button size="sm" variant="primary" leftIcon="Copy" onClick={() => copyPayload(fullUrl, `${ep.label} URL`)}>
                       Copy URL
                     </Button>
-                    <a className="v5-seg-btn" href={ep.path} target="_blank" rel="noreferrer" style={{ textDecoration: "none" }}>
+                    <a className="v5-seg-btn" href={safeHref(ep.path)} target="_blank" rel="noopener noreferrer" style={{ textDecoration: "none" }}>
                       Open Raw
                     </a>
                   </div>

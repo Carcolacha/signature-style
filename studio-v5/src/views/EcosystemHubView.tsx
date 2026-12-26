@@ -7,6 +7,7 @@ import {
   buildStackAgentsBlock,
 } from "../data/ecosystem.js";
 import type { EcosystemCategory, EcosystemItem, EcosystemTier } from "../data/ecosystem.js";
+import { safeHref } from "../data/workspace.js";
 
 const TIERS: ReadonlyArray<"all" | EcosystemTier> = ["all", "Open Source", "Free Tier", "Self-Hostable"];
 
@@ -302,9 +303,9 @@ export function EcosystemHubView() {
                   </button>
                   <a
                     className="v5-seg-btn"
-                    href={item.docsUrl}
+                    href={safeHref(item.docsUrl)}
                     target="_blank"
-                    rel="noreferrer"
+                    rel="noopener noreferrer"
                     style={{ textDecoration: "none" }}
                   >
                     Docs

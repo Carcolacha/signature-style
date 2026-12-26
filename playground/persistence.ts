@@ -34,6 +34,7 @@
  */
 
 import { useEffect, useRef, useState } from "react";
+import { hasUnsafeKeys } from "../shared/schema.js";
 
 /** The trailing-debounce window (3.0.0) — one write per 300ms burst. */
 const PERSIST_DEBOUNCE_MS = 300;
@@ -63,6 +64,9 @@ export function usePersistentState<T>(
       const raw = window.localStorage.getItem(key);
       if (raw === null) return fallback;
       const parsed: unknown = JSON.parse(raw);
+      if (hasUnsafeKeys(parsed)) {
+        return fallback;
+      }
       if (validate !== undefined && !validate(parsed)) {
         // Valid JSON, hostile/wrong shape — the seed wins (the same
         // path as a parse failure; never hydrate junk).

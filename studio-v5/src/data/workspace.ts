@@ -7,7 +7,16 @@ import type {
   SigTokenName,
   ThemeOverrides,
 } from "@carcolacha/signature-style/react";
-import { sanitizeWorkspaceSnapshot } from "../../../shared/schema.js";
+import {
+  hasUnsafeKeys,
+  isRecord,
+  isSnapshotGraphNode,
+  isSnapshotLegacyLink,
+  isSnapshotLink,
+  isSnapshotTimelineItem,
+  MAX_SNAPSHOT_ITEMS,
+  sanitizeWorkspaceSnapshot,
+} from "../../../shared/schema.js";
 import { PALETTE } from "../../../playground/palette.js";
 
 export type V5View =
@@ -139,11 +148,68 @@ const KEYS = {
   layout: "sig.v5.layout",
 } as const;
 
-function readStored<T>(key: string, fallback: T): T {
+const MAX_STORED_BYTES = 2 * 1024 * 1024;
+
+export function safeHref(url: string): string {
+  const trimmed = url.trim();
+  if (trimmed.startsWith("/") && !trimmed.startsWith("//")) {
+    return trimmed;
+  }
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+      return parsed.toString();
+    }
+  } catch {
+    // Reject non-HTTP(S) schemes such as javascript: or data:.
+  }
+  return "#";
+}
+
+function isGraphArray(value: unknown): boolean {
+  return Array.isArray(value) && value.length <= MAX_SNAPSHOT_ITEMS && value.every(isSnapshotGraphNode);
+}
+
+function isLinksArray(value: unknown): boolean {
+  return (
+    Array.isArray(value) &&
+    value.length <= MAX_SNAPSHOT_ITEMS &&
+    value.every((item) => isSnapshotLink(item) || isSnapshotLegacyLink(item))
+  );
+}
+
+function isPositionsRecord(value: unknown): boolean {
+  if (!isRecord(value)) return false;
+  const entries = Object.entries(value);
+  if (entries.length > MAX_SNAPSHOT_ITEMS) return false;
+  return entries.every(
+    ([key, pos]) =>
+      key.length > 0 &&
+      key.length <= 128 &&
+      isRecord(pos) &&
+      typeof pos.x === "number" &&
+      Number.isFinite(pos.x) &&
+      typeof pos.y === "number" &&
+      Number.isFinite(pos.y),
+  );
+}
+
+function isTimelineArray(value: unknown): boolean {
+  return Array.isArray(value) && value.length <= MAX_SNAPSHOT_ITEMS && value.every(isSnapshotTimelineItem);
+}
+
+function isGraphLayout(value: unknown): boolean {
+  return value === "free" || value === "tree" || value === "radial";
+}
+
+function readStored<T>(key: string, fallback: T, validate?: (value: unknown) => boolean): T {
   try {
     const raw = window.localStorage.getItem(key);
-    if (raw === null) return fallback;
-    return JSON.parse(raw) as T;
+    if (raw === null || raw.length > MAX_STORED_BYTES) return fallback;
+    const parsed: unknown = JSON.parse(raw);
+    if (hasUnsafeKeys(parsed)) return fallback;
+    if (validate !== undefined && !validate(parsed)) return fallback;
+    return parsed as T;
   } catch {
     return fallback;
   }
@@ -170,13 +236,13 @@ export function downloadJsonFile(payload: unknown, filename: string): void {
 const CHROMATIC_TOKENS = PALETTE.filter((p) => p.role === "fill" || p.token === "--sig-cobalt");
 
 export function useV5Workspace(onNotify?: (kind: "success" | "error", msg: string) => void) {
-  const [graph, setGraph] = useState<GraphNode[]>(() => readStored(KEYS.graph, GRAPH_PRESETS.signature.nodes));
-  const [links, setLinks] = useState<GraphEdge[]>(() => readStored(KEYS.links, GRAPH_PRESETS.signature.links));
+  const [graph, setGraph] = useState<GraphNode[]>(() => readStored(KEYS.graph, GRAPH_PRESETS.signature.nodes, isGraphArray));
+  const [links, setLinks] = useState<GraphEdge[]>(() => readStored(KEYS.links, GRAPH_PRESETS.signature.links, isLinksArray));
   const [positions, setPositions] = useState<Record<string, { x: number; y: number }>>(() =>
-    readStored(KEYS.positions, {}),
+    readStored(KEYS.positions, {}, isPositionsRecord),
   );
-  const [timeline, setTimeline] = useState<TimelineItem[]>(() => readStored(KEYS.timeline, SEED_V5_TIMELINE));
-  const [graphLayout, setGraphLayout] = useState<GraphLayoutMode>(() => readStored(KEYS.layout, "tree"));
+  const [timeline, setTimeline] = useState<TimelineItem[]>(() => readStored(KEYS.timeline, SEED_V5_TIMELINE, isTimelineArray));
+  const [graphLayout, setGraphLayout] = useState<GraphLayoutMode>(() => readStored(KEYS.layout, "tree", isGraphLayout));
 
   useEffect(() => writeStored(KEYS.graph, graph), [graph]);
   useEffect(() => writeStored(KEYS.links, links), [links]);
@@ -371,8 +437,21 @@ export function useV5Workspace(onNotify?: (kind: "success" | "error", msg: strin
   const importSnapshot = useCallback(
     async (file: File) => {
       try {
+        if (file.size > MAX_STORED_BYTES) {
+          onNotify?.("error", "Snapshot file exceeds the 2 MiB limit.");
+          return;
+        }
         const text = await file.text();
-        const parsed = sanitizeWorkspaceSnapshot(JSON.parse(text));
+        if (text.length > MAX_STORED_BYTES) {
+          onNotify?.("error", "Snapshot file exceeds the 2 MiB limit.");
+          return;
+        }
+        const rawJson: unknown = JSON.parse(text);
+        if (hasUnsafeKeys(rawJson)) {
+          onNotify?.("error", "Invalid snapshot: unsafe keys rejected.");
+          return;
+        }
+        const parsed = sanitizeWorkspaceSnapshot(rawJson);
         if (parsed.status !== "ok") {
           onNotify?.("error", `Invalid snapshot: ${parsed.reason}`);
           return;

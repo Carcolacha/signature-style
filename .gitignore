@@ -31,5 +31,6 @@ credentials.json
 .claude/logs/
 .agent-logs/
 studio-v5/dist/
+v2/dist/
 
 debug.log

@@ -382,7 +382,9 @@ async function persistPng(
     return { writtenPath: outPath };
   } catch (err) {
     const reason = err instanceof Error ? err.message : String(err);
-    const fallbackPath = join(FALLBACK_SCREENSHOT_DIR, basename(outPath) || "dashboard-mcp.png");
+    const safeName = basename(outPath).replace(/[^a-zA-Z0-9._-]/g, "-");
+    const fallbackName = safeName === "" || safeName === "." || safeName === ".." ? "dashboard-mcp.png" : safeName;
+    const fallbackPath = join(FALLBACK_SCREENSHOT_DIR, fallbackName);
     await mkdir(dirname(fallbackPath), { recursive: true });
     await writeFile(fallbackPath, buffer);
     return {
@@ -407,9 +409,19 @@ function urlSlug(url: string): string {
     .replace(/^https?:\/\//, "")
     .replace(/[^a-zA-Z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
-    .toLowerCase();
+    .toLowerCase()
+    .slice(0, 80)
+    .replace(/-+$/g, "");
   return slug === "" ? "page" : slug;
 }
+
+const targetUrlSchema = z
+  .string()
+  .url()
+  .max(2048)
+  .refine((u) => /^https?:\/\//i.test(u), "URL must use http: or https:")
+  .optional()
+  .describe("App URL (default http://localhost:5173)");
 
 /** The shared McpServer instance advertising the visual cortex tools. */
 const server = new McpServer({ name: "visual-cortex", version: "3.5.0" });
@@ -421,8 +433,8 @@ server.registerTool(
     description:
       "Measure the rendered Signature Style app: every element matching the given selectors with tag, classes, bounding rect, text and visibility, plus per-class coverage. Requires the playground dev server (`npm run playground`).",
     inputSchema: {
-      url: z.string().url().optional().describe("App URL (default http://localhost:5173)"),
-      selectors: z.array(z.string()).optional().describe(
+      url: targetUrlSchema,
+      selectors: z.array(z.string().min(1).max(512)).max(100).optional().describe(
         "CSS selectors to sweep (default: app anatomy)",
       ),
     },
@@ -457,11 +469,11 @@ server.registerTool(
     description:
       "Runtime WCAG 2.x contrast audit of the rendered Signature Style app: for every text-bearing element in the sweep, resolves the effective background (first non-transparent ancestor background-color; else body/html; else the documented #1E1E2E assumption) and the effective text color, computes the ratio, and reports per-element {selector, fg, bg, ratio, pass} plus a worst-first failure summary. Floor defaults to 3.0:1 (the doctrine graphical-objects floor). Requires the playground dev server (`npm run playground`).",
     inputSchema: {
-      url: z.string().url().optional().describe("App URL (default http://localhost:5173)"),
-      selectors: z.array(z.string()).optional().describe(
+      url: targetUrlSchema,
+      selectors: z.array(z.string().min(1).max(512)).max(100).optional().describe(
         "CSS selectors to sweep (default: app anatomy)",
       ),
-      minRatio: z.number().optional().describe(
+      minRatio: z.number().min(1).max(21).optional().describe(
         "WCAG ratio floor (default 3.0)",
       ),
     },
@@ -583,7 +595,7 @@ server.registerTool(
     description:
       "Operationalizes the e1 treaty at runtime: sweeps EVERY element of the rendered Signature Style app and reports each computed box-shadow with an `allowed` verdict — allowed = the element (or an ancestor) matches the sanctioned surface/card hooks (.sig-surface-card / .sig-card / the [data-elevation] ladder). Returns the violations list (shadows OUTSIDE sanction) plus the sanctioned count. Requires the playground dev server (`npm run playground`).",
     inputSchema: {
-      url: z.string().url().optional().describe("App URL (default http://localhost:5173)"),
+      url: targetUrlSchema,
     },
   },
   async ({ url }) => {
@@ -826,11 +838,11 @@ server.registerTool(
     description:
       "Operationalizes the motion treaty at runtime: sweeps EVERY element of the rendered Signature Style app (light DOM + every shadow root), collects document.getAnimations() (pseudo-elements included), then synthetically hovers/focuses each interactive element (button, a, [role=button], input, .sig-surface-card--interactive) to activate :hover/:focus transitions and re-collects. Every animation/transition target is classified through its keyframes + computed transition-property/animation-name against the allowlist (transform / opacity / clip-path / the enumerated ink quartet via --transition-standard / display under allow-discrete / registered --sig-* custom properties — the 4.2.0 Chunk-2 contract). Violations OUTSIDE the sanctioned selectors (the e1 hooks + the dated motion baselines) are reported as {selectorChain, property, source}. Requires the playground dev server (`npm run playground`).",
     inputSchema: {
-      url: z.string().url().optional().describe("App URL (default http://localhost:5173)"),
-      selectors: z.array(z.string()).optional().describe(
+      url: targetUrlSchema,
+      selectors: z.array(z.string().min(1).max(512)).max(100).optional().describe(
         "Extra selectors treated as sanctioned (merged into the default set)",
       ),
-      sanctioned: z.array(z.string()).optional().describe(
+      sanctioned: z.array(z.string().min(1).max(512)).max(100).optional().describe(
         "Override the sanctioned selector list (default: e1 hooks + .sig-surface-card--interactive + the dated motion baselines)",
       ),
     },
@@ -900,14 +912,14 @@ server.registerTool(
     description:
       "Screenshots the rendered Signature Style app at each viewport of a matrix (default 375x812, 768x1024, 1440x900, 1920x1080) and writes one PNG per viewport to a flat directory. Returns the flat matrix of {viewport, path, bytes}. Requires the playground dev server (`npm run playground`).",
     inputSchema: {
-      url: z.string().url().optional().describe("App URL (default http://localhost:5173)"),
-      viewports: z.array(z.array(z.number()).min(2).max(2)).optional().describe(
+      url: targetUrlSchema,
+      viewports: z.array(z.tuple([z.number().int().min(100).max(7680), z.number().int().min(100).max(4320)])).min(1).max(12).optional().describe(
         "Viewport matrix as [width, height] pairs (default the 4-view doctrine matrix)",
       ),
       fullPage: z.boolean().optional().describe(
         "Capture the full scrollable page per viewport (default false — viewport-exact)",
       ),
-      path: z.string().optional().describe(
+      path: z.string().min(1).max(512).optional().describe(
         "Output directory (default: OS temp dir / opencode / viewport-matrix)",
       ),
     },

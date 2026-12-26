@@ -1,21 +1,12 @@
-var __typeError = (msg) => {
-  throw TypeError(msg);
-};
-var __accessCheck = (obj, member, msg) => member.has(obj) || __typeError("Cannot " + msg);
-var __privateGet = (obj, member, getter) => (__accessCheck(obj, member, "read from private field"), getter ? getter.call(obj) : member.get(obj));
-var __privateAdd = (obj, member, value) => member.has(obj) ? __typeError("Cannot add the same private member more than once") : member instanceof WeakSet ? member.add(obj) : member.set(obj, value);
-var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "write to private field"), setter ? setter.call(obj, value) : member.set(obj, value), value);
-var __privateMethod = (obj, member, method) => (__accessCheck(obj, member, "access private method"), method);
-var _sheet, _root, _renderQueued, _SigBadge_instances, token_fn, _SigProgressBar_instances, percent_fn, _SigStatRing_instances, percent_fn2, readout_fn, _items, _index, _SigCarousel_instances, mode_get, scrollBehavior_get, controls_fn, onSlotChange_fn, observeItems_fn, advance_fn, scrollToIndex_fn, setIndex_fn;
 class SigElement extends HTMLElement {
+  /** The constructable stylesheet adopted by the last adoptStyles call. */
+  #sheet = null;
+  /** The current anatomy root inside the shadow tree. */
+  #root = null;
+  /** Whether a microtask render is already queued. */
+  #renderQueued = false;
   constructor() {
     super();
-    /** The constructable stylesheet adopted by the last adoptStyles call. */
-    __privateAdd(this, _sheet, null);
-    /** The current anatomy root inside the shadow tree. */
-    __privateAdd(this, _root, null);
-    /** Whether a microtask render is already queued. */
-    __privateAdd(this, _renderQueued, false);
     this.attachShadow({ mode: "open" });
   }
   /**
@@ -30,9 +21,9 @@ class SigElement extends HTMLElement {
     if (typeof CSSStyleSheet === "function" && typeof CSSStyleSheet.prototype.replaceSync === "function") {
       const sheet = new CSSStyleSheet();
       sheet.replaceSync(css);
-      const previous = __privateGet(this, _sheet);
+      const previous = this.#sheet;
       root.adoptedStyleSheets = previous !== null ? root.adoptedStyleSheets.map((existing) => existing === previous ? sheet : existing) : [...root.adoptedStyleSheets, sheet];
-      __privateSet(this, _sheet, sheet);
+      this.#sheet = sheet;
       return;
     }
     let styleEl = root.querySelector("style[data-sig-adopted]");
@@ -51,19 +42,19 @@ class SigElement extends HTMLElement {
    */
   mountAnatomy(node) {
     node.setAttribute("data-sig-root", "");
-    if (__privateGet(this, _root) !== null) __privateGet(this, _root).replaceWith(node);
+    if (this.#root !== null) this.#root.replaceWith(node);
     else this.shadowRoot.appendChild(node);
-    __privateSet(this, _root, node);
+    this.#root = node;
   }
   /**
    * Queue one debounced render — a microtask per attribute batch.
    * Multiple attributeChangedCallback calls in the same task coalesce.
    */
   queueRender() {
-    if (__privateGet(this, _renderQueued)) return;
-    __privateSet(this, _renderQueued, true);
+    if (this.#renderQueued) return;
+    this.#renderQueued = true;
     queueMicrotask(() => {
-      __privateSet(this, _renderQueued, false);
+      this.#renderQueued = false;
       this.render();
     });
   }
@@ -81,9 +72,6 @@ class SigElement extends HTMLElement {
     this.queueRender();
   }
 }
-_sheet = new WeakMap();
-_root = new WeakMap();
-_renderQueued = new WeakMap();
 function boolAttr(value) {
   return value !== null && value !== "false";
 }
@@ -272,34 +260,32 @@ const BADGE_CSS = `
 ${REDUCED_MOTION}
 `;
 class SigBadge extends SigElement {
-  constructor() {
-    super();
-    __privateAdd(this, _SigBadge_instances);
-    this.adoptStyles(BADGE_CSS);
-  }
   static get observedAttributes() {
     return ["label", "variant", "accent-token"];
+  }
+  constructor() {
+    super();
+    this.adoptStyles(BADGE_CSS);
+  }
+  /** @returns The token the pill paints with (accent-token wins). */
+  #token() {
+    const accent = this.getAttribute("accent-token");
+    if (accent !== null && accent !== "") return accent;
+    const variant = this.getAttribute("variant");
+    if (variant !== null && variant in BADGE_VARIANTS) {
+      return BADGE_VARIANTS[variant] ?? "--text-muted";
+    }
+    return "--text-muted";
   }
   /** @returns The flat pill: one span, the label text. */
   buildAnatomy() {
     const pill = document.createElement("span");
     pill.className = "pill";
-    pill.style.setProperty("--sig-accent", `var(${__privateMethod(this, _SigBadge_instances, token_fn).call(this)})`);
+    pill.style.setProperty("--sig-accent", `var(${this.#token()})`);
     pill.textContent = this.getAttribute("label") ?? "";
     return pill;
   }
 }
-_SigBadge_instances = new WeakSet();
-/** @returns The token the pill paints with (accent-token wins). */
-token_fn = function() {
-  const accent = this.getAttribute("accent-token");
-  if (accent !== null && accent !== "") return accent;
-  const variant = this.getAttribute("variant");
-  if (variant !== null && variant in BADGE_VARIANTS) {
-    return BADGE_VARIANTS[variant] ?? "--text-muted";
-  }
-  return "--text-muted";
-};
 const PROGRESS_CSS = `
 :host { display: block; }
 .track {
@@ -326,13 +312,18 @@ const PROGRESS_CSS = `
 ${REDUCED_MOTION}
 `;
 class SigProgressBar extends SigElement {
-  constructor() {
-    super();
-    __privateAdd(this, _SigProgressBar_instances);
-    this.adoptStyles(PROGRESS_CSS);
-  }
   static get observedAttributes() {
     return ["value", "max", "label", "limit-text", "accent-token"];
+  }
+  constructor() {
+    super();
+    this.adoptStyles(PROGRESS_CSS);
+  }
+  /** @returns The clamped percent the fill paints. */
+  #percent() {
+    const max = Math.max(numAttr(this.getAttribute("max"), 100), 1);
+    const value = numAttr(this.getAttribute("value"), 0);
+    return clamp(value / max * 100, 0, 100);
   }
   /** @returns track + fill + optional limit caption. */
   buildAnatomy() {
@@ -344,7 +335,7 @@ class SigProgressBar extends SigElement {
     fill.className = "fill";
     const accent = this.getAttribute("accent-token");
     fill.style.background = `var(${accent ?? "--sig-cobalt"})`;
-    fill.style.clipPath = `inset(0 ${100 - __privateMethod(this, _SigProgressBar_instances, percent_fn).call(this)}% 0 0)`;
+    fill.style.clipPath = `inset(0 ${100 - this.#percent()}% 0 0)`;
     track.appendChild(fill);
     wrap.appendChild(track);
     const limitText = this.getAttribute("limit-text");
@@ -357,19 +348,12 @@ class SigProgressBar extends SigElement {
     this.setAttribute("role", "progressbar");
     this.setAttribute("aria-valuemin", "0");
     this.setAttribute("aria-valuemax", "100");
-    this.setAttribute("aria-valuenow", String(Math.round(__privateMethod(this, _SigProgressBar_instances, percent_fn).call(this))));
+    this.setAttribute("aria-valuenow", String(Math.round(this.#percent())));
     const label = this.getAttribute("label");
     if (label !== null) this.setAttribute("aria-label", label);
     return wrap;
   }
 }
-_SigProgressBar_instances = new WeakSet();
-/** @returns The clamped percent the fill paints. */
-percent_fn = function() {
-  const max = Math.max(numAttr(this.getAttribute("max"), 100), 1);
-  const value = numAttr(this.getAttribute("value"), 0);
-  return clamp(value / max * 100, 0, 100);
-};
 const RING_RADIUS = 44;
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 const RING_CSS = `
@@ -385,18 +369,31 @@ const RING_CSS = `
 ${REDUCED_MOTION}
 `;
 class SigStatRing extends SigElement {
-  constructor() {
-    super();
-    __privateAdd(this, _SigStatRing_instances);
-    this.adoptStyles(RING_CSS);
-  }
   static get observedAttributes() {
     return ["value", "total", "unit", "size", "accent-token", "show-value", "label"];
+  }
+  constructor() {
+    super();
+    this.adoptStyles(RING_CSS);
+  }
+  /** @returns The clamped percent (total present → value is the part). */
+  #percent() {
+    const value = numAttr(this.getAttribute("value"), 0);
+    const total = this.getAttribute("total");
+    if (total === null) return clamp(value, 0, 100);
+    const denominator = Math.max(numAttr(total, 0), 1);
+    return clamp(value / denominator * 100, 0, 100);
+  }
+  /** @returns The centered readout text ("85%" default; unit overrides). */
+  #readout() {
+    if (!boolAttr(this.getAttribute("show-value") ?? "true")) return "";
+    const unit = this.getAttribute("unit") ?? "%";
+    return `${Math.round(this.#percent())}${unit}`;
   }
   /** @returns The SVG dial: hairline boundary over track over arc + text. */
   buildAnatomy() {
     const size = Math.max(numAttr(this.getAttribute("size"), 120), 16);
-    const percent = __privateMethod(this, _SigStatRing_instances, percent_fn2).call(this);
+    const percent = this.#percent();
     const strokeWidthUnits = 8 / size * 100;
     const dial = document.createElement("div");
     dial.className = "dial";
@@ -441,7 +438,7 @@ class SigStatRing extends SigElement {
     text.setAttribute("text-anchor", "middle");
     text.setAttribute("dominant-baseline", "central");
     text.setAttribute("font-size", "14");
-    text.textContent = __privateMethod(this, _SigStatRing_instances, readout_fn).call(this);
+    text.textContent = this.#readout();
     svg.append(hairline, track, arc, text);
     dial.appendChild(svg);
     this.setAttribute("role", "progressbar");
@@ -453,21 +450,6 @@ class SigStatRing extends SigElement {
     return dial;
   }
 }
-_SigStatRing_instances = new WeakSet();
-/** @returns The clamped percent (total present → value is the part). */
-percent_fn2 = function() {
-  const value = numAttr(this.getAttribute("value"), 0);
-  const total = this.getAttribute("total");
-  if (total === null) return clamp(value, 0, 100);
-  const denominator = Math.max(numAttr(total, 0), 1);
-  return clamp(value / denominator * 100, 0, 100);
-};
-/** @returns The centered readout text ("85%" default; unit overrides). */
-readout_fn = function() {
-  if (!boolAttr(this.getAttribute("show-value") ?? "true")) return "";
-  const unit = this.getAttribute("unit") ?? "%";
-  return `${Math.round(__privateMethod(this, _SigStatRing_instances, percent_fn2).call(this))}${unit}`;
-};
 const CALLOUT_STATUSES = {
   info: "--sig-sky",
   success: "--sig-green",
@@ -571,17 +553,24 @@ const CAROUSEL_CSS = `
 ${REDUCED_MOTION}
 `;
 class SigCarousel extends SigElement {
-  constructor() {
-    super();
-    __privateAdd(this, _SigCarousel_instances);
-    /** The assigned light-DOM items (element nodes only). */
-    __privateAdd(this, _items, []);
-    /** The active index (majority-visible item). */
-    __privateAdd(this, _index, 0);
-    this.adoptStyles(CAROUSEL_CSS);
-  }
   static get observedAttributes() {
     return ["mode", "label"];
+  }
+  /** The assigned light-DOM items (element nodes only). */
+  #items = [];
+  /** The active index (majority-visible item). */
+  #index = 0;
+  /** @returns "paged" | "free". */
+  get #mode() {
+    return this.getAttribute("mode") === "paged" ? "paged" : "free";
+  }
+  /** @returns The smooth-scroll behavior (reduced motion → auto). */
+  get #scrollBehavior() {
+    return window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+  }
+  constructor() {
+    super();
+    this.adoptStyles(CAROUSEL_CSS);
   }
   /** @returns The full anatomy: track + slot, then the control bar. */
   buildAnatomy() {
@@ -593,160 +582,147 @@ class SigCarousel extends SigElement {
     track.tabIndex = 0;
     track.setAttribute("aria-label", this.getAttribute("label") ?? "carousel items");
     const slot = document.createElement("slot");
-    slot.addEventListener("slotchange", () => __privateMethod(this, _SigCarousel_instances, onSlotChange_fn).call(this, slot, track));
+    slot.addEventListener("slotchange", () => this.#onSlotChange(slot, track));
     track.appendChild(slot);
     track.addEventListener("keydown", (event) => {
       if (event.key === "ArrowRight") {
         event.preventDefault();
-        __privateMethod(this, _SigCarousel_instances, advance_fn).call(this, 1, track);
+        this.#advance(1, track);
       }
       if (event.key === "ArrowLeft") {
         event.preventDefault();
-        __privateMethod(this, _SigCarousel_instances, advance_fn).call(this, -1, track);
+        this.#advance(-1, track);
       }
     });
     wrap.appendChild(track);
-    wrap.appendChild(__privateMethod(this, _SigCarousel_instances, controls_fn).call(this, track));
+    wrap.appendChild(this.#controls(track));
     return wrap;
   }
-}
-_items = new WeakMap();
-_index = new WeakMap();
-_SigCarousel_instances = new WeakSet();
-mode_get = function() {
-  return this.getAttribute("mode") === "paged" ? "paged" : "free";
-};
-scrollBehavior_get = function() {
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
-};
-/**
- * The docked control bar: prev · dots · next · "1 / N" indicator.
- *
- * @param track The scroll track the buttons drive.
- * @returns The controls row (dots rebuilt from #items).
- */
-controls_fn = function(track) {
-  const controls = document.createElement("div");
-  controls.className = "controls";
-  const prev = document.createElement("button");
-  prev.type = "button";
-  prev.className = "ghost";
-  prev.textContent = "‹ Prev";
-  prev.setAttribute("aria-label", "‹ Prev — previous items");
-  prev.addEventListener("click", () => __privateMethod(this, _SigCarousel_instances, advance_fn).call(this, -1, track));
-  const dots = document.createElement("div");
-  dots.className = "dots";
-  dots.setAttribute("aria-label", "carousel dots");
-  __privateGet(this, _items).forEach((_, index) => {
-    const dot = document.createElement("button");
-    dot.type = "button";
-    dot.className = "dot";
-    dot.setAttribute("aria-label", `go to item ${index + 1}`);
-    dot.setAttribute("aria-current", index === __privateGet(this, _index) ? "true" : "false");
-    dot.addEventListener("click", () => __privateMethod(this, _SigCarousel_instances, scrollToIndex_fn).call(this, index, track));
-    dots.appendChild(dot);
-  });
-  const next = document.createElement("button");
-  next.type = "button";
-  next.className = "ghost";
-  next.textContent = "Next ›";
-  next.setAttribute("aria-label", "Next › — next items");
-  next.addEventListener("click", () => __privateMethod(this, _SigCarousel_instances, advance_fn).call(this, 1, track));
-  const indicator = document.createElement("span");
-  indicator.className = "indicator";
-  indicator.setAttribute("aria-live", "polite");
-  indicator.textContent = `${__privateGet(this, _index) + 1} / ${Math.max(__privateGet(this, _items).length, 1)}`;
-  controls.append(prev, dots, next, indicator);
-  return controls;
-};
-/**
- * slotchange: recount the assigned nodes, rebuild the control bar.
- *
- * @param slot The anatomy slot.
- * @param track The scroll track (kept for the control bar wiring).
- */
-onSlotChange_fn = function(slot, track) {
-  var _a;
-  __privateSet(this, _items, slot.assignedNodes({ flatten: true }).filter((node) => node.nodeType === Node.ELEMENT_NODE));
-  const anatomy = (_a = this.shadowRoot) == null ? void 0 : _a.querySelector("[data-sig-root]");
-  if (anatomy === null) return;
-  const controls = anatomy.querySelector(".controls");
-  if (controls !== null) controls.replaceWith(__privateMethod(this, _SigCarousel_instances, controls_fn).call(this, track));
-  __privateMethod(this, _SigCarousel_instances, observeItems_fn).call(this, track);
-};
-/**
- * IntersectionObserver sync — the majority-visible item is active.
- *
- * @param track The scroll track (the IO root).
- */
-observeItems_fn = function(track) {
-  if (typeof IntersectionObserver === "undefined" || __privateGet(this, _items).length === 0) return;
-  const observer = new IntersectionObserver(
-    (entries) => {
-      let bestIndex = -1;
-      let bestRatio = 0;
-      entries.forEach((entry) => {
-        const index = __privateGet(this, _items).indexOf(entry.target);
-        if (index >= 0 && entry.intersectionRatio > bestRatio) {
-          bestIndex = index;
-          bestRatio = entry.intersectionRatio;
+  /**
+   * The docked control bar: prev · dots · next · "1 / N" indicator.
+   *
+   * @param track The scroll track the buttons drive.
+   * @returns The controls row (dots rebuilt from #items).
+   */
+  #controls(track) {
+    const controls = document.createElement("div");
+    controls.className = "controls";
+    const prev = document.createElement("button");
+    prev.type = "button";
+    prev.className = "ghost";
+    prev.textContent = "‹ Prev";
+    prev.setAttribute("aria-label", "‹ Prev — previous items");
+    prev.addEventListener("click", () => this.#advance(-1, track));
+    const dots = document.createElement("div");
+    dots.className = "dots";
+    dots.setAttribute("aria-label", "carousel dots");
+    this.#items.forEach((_, index) => {
+      const dot = document.createElement("button");
+      dot.type = "button";
+      dot.className = "dot";
+      dot.setAttribute("aria-label", `go to item ${index + 1}`);
+      dot.setAttribute("aria-current", index === this.#index ? "true" : "false");
+      dot.addEventListener("click", () => this.#scrollToIndex(index, track));
+      dots.appendChild(dot);
+    });
+    const next = document.createElement("button");
+    next.type = "button";
+    next.className = "ghost";
+    next.textContent = "Next ›";
+    next.setAttribute("aria-label", "Next › — next items");
+    next.addEventListener("click", () => this.#advance(1, track));
+    const indicator = document.createElement("span");
+    indicator.className = "indicator";
+    indicator.setAttribute("aria-live", "polite");
+    indicator.textContent = `${this.#index + 1} / ${Math.max(this.#items.length, 1)}`;
+    controls.append(prev, dots, next, indicator);
+    return controls;
+  }
+  /**
+   * slotchange: recount the assigned nodes, rebuild the control bar.
+   *
+   * @param slot The anatomy slot.
+   * @param track The scroll track (kept for the control bar wiring).
+   */
+  #onSlotChange(slot, track) {
+    this.#items = slot.assignedNodes({ flatten: true }).filter((node) => node.nodeType === Node.ELEMENT_NODE);
+    const anatomy = this.shadowRoot?.querySelector("[data-sig-root]");
+    if (anatomy === null) return;
+    const controls = anatomy.querySelector(".controls");
+    if (controls !== null) controls.replaceWith(this.#controls(track));
+    this.#observeItems(track);
+  }
+  /**
+   * IntersectionObserver sync — the majority-visible item is active.
+   *
+   * @param track The scroll track (the IO root).
+   */
+  #observeItems(track) {
+    if (typeof IntersectionObserver === "undefined" || this.#items.length === 0) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        let bestIndex = -1;
+        let bestRatio = 0;
+        entries.forEach((entry) => {
+          const index = this.#items.indexOf(entry.target);
+          if (index >= 0 && entry.intersectionRatio > bestRatio) {
+            bestIndex = index;
+            bestRatio = entry.intersectionRatio;
+          }
+        });
+        if (bestIndex >= 0 && bestRatio >= 0.5 && bestIndex !== this.#index) {
+          this.#setIndex(bestIndex, track);
         }
-      });
-      if (bestIndex >= 0 && bestRatio >= 0.5 && bestIndex !== __privateGet(this, _index)) {
-        __privateMethod(this, _SigCarousel_instances, setIndex_fn).call(this, bestIndex, track);
-      }
-    },
-    { root: track, threshold: [0.5] }
-  );
-  __privateGet(this, _items).forEach((item) => observer.observe(item));
-};
-/**
- * Advance by one item (free) or one track width (paged).
- *
- * @param direction -1 = previous, 1 = next.
- * @param track The scroll track.
- */
-advance_fn = function(direction, track) {
-  var _a;
-  const behavior = __privateGet(this, _SigCarousel_instances, scrollBehavior_get);
-  if (__privateGet(this, _SigCarousel_instances, mode_get) === "paged") {
-    track.scrollBy({ left: direction * track.clientWidth, behavior });
-    return;
+      },
+      { root: track, threshold: [0.5] }
+    );
+    this.#items.forEach((item) => observer.observe(item));
   }
-  const step = (((_a = __privateGet(this, _items)[0]) == null ? void 0 : _a.getBoundingClientRect().width) ?? track.clientWidth) + parseFloat(getComputedStyle(track).columnGap || "0");
-  track.scrollBy({ left: direction * step, behavior });
-};
-/**
- * Jump the track to a dot's item.
- *
- * @param index The item index.
- * @param track The scroll track.
- */
-scrollToIndex_fn = function(index, track) {
-  var _a;
-  const step = (((_a = __privateGet(this, _items)[0]) == null ? void 0 : _a.getBoundingClientRect().width) ?? track.clientWidth) + parseFloat(getComputedStyle(track).columnGap || "0");
-  track.scrollTo({ left: index * step, behavior: __privateGet(this, _SigCarousel_instances, scrollBehavior_get) });
-  __privateMethod(this, _SigCarousel_instances, setIndex_fn).call(this, index, track);
-};
-/**
- * Sync the active dot + the "1 / N" indicator.
- *
- * @param index The active item index.
- * @param track The scroll track (for locating the controls row).
- */
-setIndex_fn = function(index, track) {
-  var _a;
-  __privateSet(this, _index, index);
-  const anatomy = (_a = this.shadowRoot) == null ? void 0 : _a.querySelector("[data-sig-root]");
-  if (anatomy === null) return;
-  anatomy.querySelectorAll(".dot").forEach((dot, dotIndex) => {
-    dot.setAttribute("aria-current", dotIndex === index ? "true" : "false");
-  });
-  const indicator = anatomy.querySelector(".indicator");
-  if (indicator !== null) {
-    indicator.textContent = `${index + 1} / ${Math.max(__privateGet(this, _items).length, 1)}`;
+  /**
+   * Advance by one item (free) or one track width (paged).
+   *
+   * @param direction -1 = previous, 1 = next.
+   * @param track The scroll track.
+   */
+  #advance(direction, track) {
+    const behavior = this.#scrollBehavior;
+    if (this.#mode === "paged") {
+      track.scrollBy({ left: direction * track.clientWidth, behavior });
+      return;
+    }
+    const step = (this.#items[0]?.getBoundingClientRect().width ?? track.clientWidth) + parseFloat(getComputedStyle(track).columnGap || "0");
+    track.scrollBy({ left: direction * step, behavior });
   }
-};
+  /**
+   * Jump the track to a dot's item.
+   *
+   * @param index The item index.
+   * @param track The scroll track.
+   */
+  #scrollToIndex(index, track) {
+    const step = (this.#items[0]?.getBoundingClientRect().width ?? track.clientWidth) + parseFloat(getComputedStyle(track).columnGap || "0");
+    track.scrollTo({ left: index * step, behavior: this.#scrollBehavior });
+    this.#setIndex(index, track);
+  }
+  /**
+   * Sync the active dot + the "1 / N" indicator.
+   *
+   * @param index The active item index.
+   * @param track The scroll track (for locating the controls row).
+   */
+  #setIndex(index, track) {
+    this.#index = index;
+    const anatomy = this.shadowRoot?.querySelector("[data-sig-root]");
+    if (anatomy === null) return;
+    anatomy.querySelectorAll(".dot").forEach((dot, dotIndex) => {
+      dot.setAttribute("aria-current", dotIndex === index ? "true" : "false");
+    });
+    const indicator = anatomy.querySelector(".indicator");
+    if (indicator !== null) {
+      indicator.textContent = `${index + 1} / ${Math.max(this.#items.length, 1)}`;
+    }
+  }
+}
 const REGISTRY = [
   ["sig-surface-card", SigSurfaceCard],
   ["sig-badge", SigBadge],

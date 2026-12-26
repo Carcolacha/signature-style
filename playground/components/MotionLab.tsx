@@ -329,7 +329,7 @@ const SpringDetentsShowcase = memo(function SpringDetentsShowcase({
           data-testid="motion-arena"
           role="button"
           tabIndex={0}
-          aria-label="Click anywhere to launch the damped spring orb"
+          aria-label="Click anywhere in the arena to retarget mid-flight and launch the damped spring orb"
           onPointerDown={handleArenaPointer}
           onKeyDown={(e) => {
             if (e.key === "Enter" || e.key === " ") {
